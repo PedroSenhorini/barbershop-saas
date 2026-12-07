@@ -427,6 +427,11 @@ export function BookingFlow({
                   A barbearia vai confirmar seu horário por aqui.
                 </p>
               )}
+              <p className="text-xs text-muted-foreground">
+                <a href="/privacidade" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                  Como usamos seus dados
+                </a>
+              </p>
             </div>
 
             <Honeypot inputRef={honeypotRef} />

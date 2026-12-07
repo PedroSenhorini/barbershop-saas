@@ -118,6 +118,11 @@ export type BookingInput = {
   seriesId?: string;
   /** Origem do agendamento (?origem= no link público). */
   source?: string | null;
+  /**
+   * Remarcação: o agendamento que este substitui (cancelado logo depois) não
+   * conta no limite de horários futuros por telefone.
+   */
+  replacingAppointmentId?: string;
 };
 
 export async function bookAppointment(
@@ -148,13 +153,15 @@ export async function bookAppointment(
   // Anti-spam do site público: um robô não consegue lotar a agenda com um
   // número só. O painel (encaixe feito pelo barbeiro) não tem esse limite.
   if (!input.fromPanel) {
-    const { count } = await supabase
+    let countQuery = supabase
       .from("appointments")
       .select("id", { count: "exact", head: true })
       .eq("barbershop_id", barbershop.id)
       .eq("customer_phone", input.customerPhone)
       .not("status", "in", `(${INACTIVE_STATUSES.join(",")})`)
       .gt("scheduled_at", new Date().toISOString());
+    if (input.replacingAppointmentId) countQuery = countQuery.neq("id", input.replacingAppointmentId);
+    const { count } = await countQuery;
     if ((count ?? 0) >= MAX_FUTURE_BOOKINGS_PER_PHONE) {
       return {
         error:

@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Caminhos do próprio app que não podem virar o link de uma barbearia. */
 export const RESERVED_SLUGS = new Set([
   "admin", "api", "login", "cadastro", "entrar", "sair", "app", "painel",
-  "demo", "termos", "privacidade", "precos", "ajuda", "suporte",
+  "demo", "termos", "esqueci-senha", "nova-senha", "conta-excluida", "privacidade", "precos", "ajuda", "suporte",
 ]);
 
 export const slugSchema = z

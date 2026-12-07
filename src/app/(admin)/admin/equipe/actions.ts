@@ -109,3 +109,28 @@ export async function removeStaffMember(staffId: string) {
   revalidatePath("/admin/equipe");
   return { success: true as const };
 }
+
+/**
+ * O dono troca a senha de um barbeiro e passa pessoalmente, como na criação do
+ * acesso: não depende de e-mail. Só vale para barbeiro (um dono não toma a
+ * conta de outro dono).
+ */
+export async function resetStaffPassword(staffId: string, password: string) {
+  const ctx = await requireOwner();
+  if (!ctx) return { error: "Apenas o dono pode trocar senhas." };
+  if (password.length < 6) return { error: "A senha precisa ter pelo menos 6 caracteres." };
+
+  // Mesma checagem pela sessão de removeStaffMember, antes da service role.
+  const { data: member } = await ctx.supabase
+    .from("users")
+    .select("id")
+    .eq("id", staffId)
+    .eq("barbershop_id", ctx.barbershop.id)
+    .eq("role", "barber")
+    .maybeSingle();
+  if (!member) return { error: "Barbeiro não encontrado na sua equipe." };
+
+  const { error } = await createAdminClient().auth.admin.updateUserById(staffId, { password });
+  if (error) return { error: "Não foi possível trocar a senha." };
+  return { success: true as const };
+}

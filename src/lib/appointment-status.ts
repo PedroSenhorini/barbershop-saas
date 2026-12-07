@@ -1,5 +1,13 @@
 import type { AppointmentStatus } from "@/lib/supabase/types";
 
+/** Status em que o próprio cliente ainda pode cancelar (link /h e WhatsApp). */
+export const CUSTOMER_CANCELLABLE: AppointmentStatus[] = ["solicitado", "confirmado", "a_caminho"];
+
+/** O cliente pode cancelar sozinho: status ativo e o horário ainda não começou. */
+export function customerCanCancel(status: AppointmentStatus, startsAt: Date, now: Date) {
+  return CUSTOMER_CANCELLABLE.includes(status) && now < startsAt;
+}
+
 export const STATUS_LABEL: Record<AppointmentStatus, string> = {
   solicitado: "Aguardando confirmação",
   confirmado: "Confirmado",

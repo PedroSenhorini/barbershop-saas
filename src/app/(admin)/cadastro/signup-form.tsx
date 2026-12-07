@@ -84,6 +84,13 @@ export function SignUpForm({ referralCode, referrerName }: { referralCode: strin
           <Button type="submit" size="lg" className="h-11 w-full text-base" disabled={isPending}>
             {isPending ? <Loader2 className="size-5 animate-spin" /> : "Criar minha barbearia"}
           </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            Ao criar a conta, você concorda com a{" "}
+            <Link href="/privacidade" target="_blank" className="underline underline-offset-2">
+              política de privacidade
+            </Link>
+            .
+          </p>
         </form>
 
         <p className="text-center text-sm text-muted-foreground">

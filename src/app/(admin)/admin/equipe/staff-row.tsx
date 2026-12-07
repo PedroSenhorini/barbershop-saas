@@ -1,14 +1,14 @@
 "use client";
 
 import { useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { KeyRound, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { initials } from "@/lib/format";
 import type { StaffUser } from "@/lib/supabase/types";
-import { removeStaffMember, setTakesAppointments } from "./actions";
+import { removeStaffMember, resetStaffPassword, setTakesAppointments } from "./actions";
 
 export function StaffRow({ member, isSelf }: { member: StaffUser; isSelf: boolean }) {
   const [pending, startTransition] = useTransition();
@@ -17,6 +17,16 @@ export function StaffRow({ member, isSelf }: { member: StaffUser; isSelf: boolea
     startTransition(async () => {
       const result = await setTakesAppointments(member.id, value);
       if ("error" in result) toast.error(result.error);
+    });
+  }
+
+  function changePassword() {
+    const password = window.prompt(`Senha nova de ${member.full_name} (mínimo 6 caracteres):`);
+    if (password === null) return;
+    startTransition(async () => {
+      const result = await resetStaffPassword(member.id, password);
+      if ("error" in result) toast.error(result.error);
+      else toast.success("Senha trocada. Passe a nova para o barbeiro.");
     });
   }
 
@@ -54,6 +64,17 @@ export function StaffRow({ member, isSelf }: { member: StaffUser; isSelf: boolea
           </label>
         </div>
       </div>
+      {!isSelf && member.role === "barber" && (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Trocar a senha de ${member.full_name}`}
+          disabled={pending}
+          onClick={changePassword}
+        >
+          <KeyRound className="size-4 text-muted-foreground" />
+        </Button>
+      )}
       {!isSelf && (
         <Button
           variant="ghost"

@@ -11,6 +11,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-07",
+    title: "Senha, privacidade e conta",
+    items: [
+      "Esqueci minha senha na tela de login; o dono também pode trocar a senha de um barbeiro em Equipe.",
+      "Mais → Minha conta: política de privacidade e exclusão da conta.",
+      "Lembretes pelo WhatsApp agora saem uma vez por dia para quem tem horário amanhã.",
+    ],
+  },
+  {
     date: "2026-11-23",
     title: "Relatórios, desempenho e indicação",
     items: [

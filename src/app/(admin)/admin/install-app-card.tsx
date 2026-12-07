@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 /**
  * Card que ensina a instalar o painel na tela inicial do celular. Some de vez
  * quando dispensado (lembrado neste aparelho) e não aparece quando o painel
- * já está aberto como app instalado.
+ * já está aberto como app instalado (PWA ou o app das lojas, em mobile/).
  */
 
 const DISMISS_KEY = "painel:instalar-dispensado";
@@ -26,6 +26,8 @@ function isDismissed() {
 
 function readPlatform(): Platform {
   if (isDismissed()) return null;
+  // O Capacitor define window.Capacitor dentro do app das lojas.
+  if ("Capacitor" in window) return null;
   const standalone =
     window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;

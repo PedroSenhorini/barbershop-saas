@@ -2,18 +2,19 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import { Empty, List, Page, PageHeader, Section, Stat } from "@/components/page-ui";
 import { requireStaff } from "@/lib/auth";
+import { fetchAll } from "@/lib/customer-data";
 import type { CustomerFeedback } from "@/lib/supabase/types";
 
 export default async function ReviewsPage() {
   const { supabase, barbershop } = await requireStaff();
-  const [{ data }, { data: staff }, { data: customers }] = await Promise.all([
+  const [{ data }, { data: staff }, customers] = await Promise.all([
     supabase.from("customer_feedback").select("*").order("created_at", { ascending: false }).limit(500),
     supabase.from("users").select("id, full_name"),
-    supabase.from("customers").select("id, name").limit(5000),
+    fetchAll((a, b) => supabase.from("customers").select("id, name").order("id").range(a, b)),
   ]);
   const list = (data ?? []) as CustomerFeedback[];
   const names = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
-  const customerNames = new Map((customers ?? []).map((c) => [c.id, c.name]));
+  const customerNames = new Map(customers.map((c) => [c.id, c.name]));
   const avg = list.length ? list.reduce((s, f) => s + f.rating, 0) / list.length : 0;
   const promoters = list.filter((f) => f.rating >= 4).length;
 

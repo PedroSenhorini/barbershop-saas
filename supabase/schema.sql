@@ -1294,3 +1294,149 @@ create policy "Staff gerencia cadastros"
   on public.leads for all
   using (barbershop_id = public.current_barbershop_id())
   with check (barbershop_id = public.current_barbershop_id());
+
+-- ============================================================================
+-- Agente de WhatsApp (Evolution API, conexão NÃO oficial). Uma instância por
+-- barbearia; o nome da instância é o id da barbearia. Escrita só pelo servidor
+-- (service role): webhook, agente, cron de lembretes e ações do painel que já
+-- conferiram a sessão. A equipe lê; da conversa, só altera o modo.
+-- ============================================================================
+
+-- Lembrete automático da véspera (cron /api/cron/lembretes): marca o envio
+-- para não mandar duas vezes.
+alter table public.appointments add column if not exists reminder_sent_at timestamptz;
+create index if not exists appointments_reminder_pending_idx
+  on public.appointments (scheduled_at)
+  where reminder_sent_at is null and status in ('solicitado', 'confirmado');
+
+create table if not exists public.whatsapp_connections (
+  barbershop_id uuid primary key references public.barbershops (id) on delete cascade,
+  instance_name text not null,
+  status text not null default 'desconectado',
+  phone text,
+  connected_at timestamptz,
+  agent_enabled boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.whatsapp_connections drop constraint if exists whatsapp_connections_check;
+alter table public.whatsapp_connections add constraint whatsapp_connections_check
+  check (
+    status in ('desconectado', 'aguardando_qr', 'conectado')
+    and (phone is null or phone ~ '^[0-9]{8,15}$')
+  );
+-- O webhook acha a barbearia pelo nome da instância.
+create unique index if not exists whatsapp_connections_instance_idx
+  on public.whatsapp_connections (instance_name);
+
+create table if not exists public.whatsapp_conversations (
+  id uuid primary key default gen_random_uuid(),
+  barbershop_id uuid not null references public.barbershops (id) on delete cascade,
+  -- Para quem responder. Pode ser "<número>@s.whatsapp.net" ou "<id>@lid"
+  -- (identidade nova do WhatsApp, que esconde o número).
+  remote_jid text not null,
+  -- Só dígitos, com DDI. Nulo enquanto não sabemos o número (contato @lid
+  -- que ainda não informou).
+  customer_phone text,
+  customer_name text,
+  mode text not null default 'agente',
+  last_message_at timestamptz not null default now(),
+  handoff_reason text,
+  -- Já avisamos que o agente só entende texto (áudio/imagem): avisa uma vez.
+  media_notice_sent boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.whatsapp_conversations drop constraint if exists whatsapp_conversations_check;
+alter table public.whatsapp_conversations add constraint whatsapp_conversations_check
+  check (
+    mode in ('agente', 'humano')
+    and (customer_phone is null or customer_phone ~ '^[0-9]{8,15}$')
+  );
+create unique index if not exists whatsapp_conversations_shop_phone_idx
+  on public.whatsapp_conversations (barbershop_id, customer_phone);
+create unique index if not exists whatsapp_conversations_shop_jid_idx
+  on public.whatsapp_conversations (barbershop_id, remote_jid);
+create index if not exists whatsapp_conversations_shop_recent_idx
+  on public.whatsapp_conversations (barbershop_id, last_message_at desc);
+
+create table if not exists public.whatsapp_messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.whatsapp_conversations (id) on delete cascade,
+  barbershop_id uuid not null references public.barbershops (id) on delete cascade,
+  direction text not null,
+  author text not null,
+  body text not null,
+  -- Id da mensagem na Evolution. Único por barbearia: a mesma mensagem
+  -- entregue duas vezes pelo webhook é ignorada na segunda.
+  external_id text,
+  created_at timestamptz not null default now()
+);
+alter table public.whatsapp_messages drop constraint if exists whatsapp_messages_check;
+alter table public.whatsapp_messages add constraint whatsapp_messages_check
+  check (
+    direction in ('in', 'out')
+    and author in ('cliente', 'agente', 'barbeiro')
+    and length(body) between 1 and 8000
+  );
+create unique index if not exists whatsapp_messages_shop_external_idx
+  on public.whatsapp_messages (barbershop_id, external_id);
+create index if not exists whatsapp_messages_conversation_idx
+  on public.whatsapp_messages (conversation_id, created_at desc);
+
+alter table public.whatsapp_connections enable row level security;
+alter table public.whatsapp_conversations enable row level security;
+alter table public.whatsapp_messages enable row level security;
+
+drop policy if exists "Staff ve a conexao da propria barbearia" on public.whatsapp_connections;
+create policy "Staff ve a conexao da propria barbearia"
+  on public.whatsapp_connections for select
+  using (barbershop_id = public.current_barbershop_id());
+
+drop policy if exists "Staff ve conversas da propria barbearia" on public.whatsapp_conversations;
+create policy "Staff ve conversas da propria barbearia"
+  on public.whatsapp_conversations for select
+  using (barbershop_id = public.current_barbershop_id());
+
+-- A equipe assume/devolve a conversa ao agente. O grant por coluna abaixo
+-- limita o update a `mode` (o resto só muda pelo servidor).
+drop policy if exists "Staff muda o modo da conversa" on public.whatsapp_conversations;
+create policy "Staff muda o modo da conversa"
+  on public.whatsapp_conversations for update
+  using (barbershop_id = public.current_barbershop_id())
+  with check (barbershop_id = public.current_barbershop_id());
+revoke update on public.whatsapp_conversations from authenticated;
+grant update (mode) on public.whatsapp_conversations to authenticated;
+
+drop policy if exists "Staff ve mensagens da propria barbearia" on public.whatsapp_messages;
+create policy "Staff ve mensagens da propria barbearia"
+  on public.whatsapp_messages for select
+  using (barbershop_id = public.current_barbershop_id());
+
+-- Sem policy de insert/delete para authenticated nem anon: escrita só pela
+-- service role. Revoga também o que o Supabase concede por padrão.
+revoke insert, delete on public.whatsapp_connections from anon, authenticated;
+revoke update on public.whatsapp_connections from anon, authenticated;
+revoke insert, delete on public.whatsapp_conversations from anon, authenticated;
+revoke insert, update, delete on public.whatsapp_messages from anon, authenticated;
+
+-- ============================================================================
+-- Exclusão de conta pelo próprio dono (exigida pela LGPD e pelas lojas).
+-- appointments.service_id e club_subscriptions.plan_id são "on delete
+-- restrict": apagamos esses filhos antes, e o resto sai em cascata. Tudo numa
+-- transação só (ou apaga tudo, ou nada). Só o servidor pode chamar; as contas
+-- de login (auth.users) são removidas depois, pela Admin API.
+-- ============================================================================
+create or replace function public.delete_barbershop(p_barbershop_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  delete from public.club_subscriptions where barbershop_id = p_barbershop_id;
+  delete from public.appointments where barbershop_id = p_barbershop_id;
+  delete from public.barbershops where id = p_barbershop_id;
+end;
+$$;
+
+revoke all on function public.delete_barbershop(uuid) from public, anon, authenticated;
+grant execute on function public.delete_barbershop(uuid) to service_role;

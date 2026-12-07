@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireStaff } from "@/lib/auth";
+import { fetchAll } from "@/lib/customer-data";
 import { dueStatus, minusOneMonth, splitPot } from "@/lib/club";
 import { formatCurrency } from "@/lib/format";
 import { monthByBarber } from "@/lib/team-stats";
@@ -28,10 +29,10 @@ export default async function ClubPage() {
   const today = todayIso(tz);
   const month = today.slice(0, 7);
 
-  const [{ data: subs }, { data: plans }, { data: customers }, { data: payments }, stats, { data: staff }] = await Promise.all([
+  const [{ data: subs }, { data: plans }, customers, { data: payments }, stats, { data: staff }] = await Promise.all([
     supabase.from("club_subscriptions").select("*").eq("status", "ativa").order("next_due_on"),
     supabase.from("club_plans").select("*").order("price"),
-    supabase.from("customers").select("id, name, phone").order("name").limit(5000),
+    fetchAll((a, b) => supabase.from("customers").select("id, name, phone").order("name").order("id").range(a, b)),
     supabase.from("club_payments").select("amount, paid_on").gte("paid_on", `${month}-01`).lte("paid_on", today),
     monthByBarber(supabase, month, tz),
     supabase.from("users").select("id, full_name"),
@@ -39,7 +40,7 @@ export default async function ClubPage() {
 
   const active = (subs ?? []) as ClubSubscription[];
   const planById = new Map(((plans ?? []) as ClubPlan[]).map((p) => [p.id, p]));
-  const customerById = new Map((customers ?? []).map((c) => [c.id, c]));
+  const customerById = new Map(customers.map((c) => [c.id, c]));
   const staffName = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
   const mrr = active.reduce((s, x) => s + Number(x.price), 0);
   const received = (payments ?? []).reduce((s, p) => s + Number(p.amount), 0);
@@ -47,16 +48,19 @@ export default async function ClubPage() {
 
   // Uso no ciclo atual: atendimentos pelo plano desde o último vencimento pago.
   const oldestCycle = active.reduce((min, s) => (minusOneMonth(s.next_due_on) < min ? minusOneMonth(s.next_due_on) : min), today);
-  const { data: planAppts } = await supabase
-    .from("appointments")
-    .select("customer_id, scheduled_at")
-    .eq("payment_method", "plano")
-    .eq("status", "finalizado")
-    .gte("scheduled_at", zonedDateTime(oldestCycle, "00:00", tz).toISOString())
-    .limit(5000);
+  const planAppts = await fetchAll((a, b) =>
+    supabase
+      .from("appointments")
+      .select("customer_id, scheduled_at")
+      .eq("payment_method", "plano")
+      .eq("status", "finalizado")
+      .gte("scheduled_at", zonedDateTime(oldestCycle, "00:00", tz).toISOString())
+      .order("id")
+      .range(a, b),
+  );
   const usage = (s: ClubSubscription) => {
     const from = zonedDateTime(minusOneMonth(s.next_due_on), "00:00", tz).getTime();
-    return (planAppts ?? []).filter((a) => a.customer_id === s.customer_id && new Date(a.scheduled_at).getTime() >= from).length;
+    return planAppts.filter((a) => a.customer_id === s.customer_id && new Date(a.scheduled_at).getTime() >= from).length;
   };
 
   const pot = splitPot(received, Object.fromEntries(stats.map((m) => [m.barberId, m.planMinutes])));
@@ -167,7 +171,7 @@ export default async function ClubPage() {
                     <option value="" disabled>
                       Escolha o cliente
                     </option>
-                    {(customers ?? [])
+                    {customers
                       .filter((c) => !subscribed.has(c.id))
                       .map((c) => (
                         <option key={c.id} value={c.id}>

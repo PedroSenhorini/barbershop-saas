@@ -32,6 +32,9 @@ export default function LoginPage() {
             <Label htmlFor="password">Senha</Label>
             <Input id="password" name="password" type="password" autoComplete="current-password" required className="h-11 text-base" />
           </div>
+          <Link href="/esqueci-senha" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline md:min-h-0">
+            Esqueci minha senha
+          </Link>
           {state.error && <p className="text-sm text-destructive">{state.error}</p>}
           <Button type="submit" size="lg" className="h-11 w-full text-base" disabled={isPending}>
             {isPending ? <Loader2 className="size-5 animate-spin" /> : "Entrar"}
@@ -42,6 +45,11 @@ export default function LoginPage() {
           Ainda não tem conta?{" "}
           <Link href="/cadastro" className="inline-flex min-h-11 items-center px-1 font-medium text-primary hover:underline md:min-h-0">
             Criar minha barbearia
+          </Link>
+        </p>
+        <p className="text-center text-xs text-muted-foreground">
+          <Link href="/privacidade" className="inline-flex min-h-11 items-center underline underline-offset-2 md:min-h-0">
+            Política de privacidade
           </Link>
         </p>
       </div>

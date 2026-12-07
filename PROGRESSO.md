@@ -1,17 +1,24 @@
 # Progresso — roadmap inspirado no NavalhaGO
 
-Branch: `feature/clientes` (nada commitado, a pedido). Última sessão: 23/11/2026.
+Branch: `main` (nada commitado, a pedido). Última sessão: 30/11/2026.
 
 ## Antes de rodar
-1. `npm install` (entrou a dependência `qrcode` para o QR Code).
+1. `npm install` (entraram `qrcode` e o AI SDK `ai@7.0.173`).
 2. Rodar `supabase/schema.sql` inteiro no SQL Editor (idempotente; testado em Postgres local,
-   2x seguidas, em banco com dados e em banco novo + seed).
+   3x seguidas, com o seed no meio).
+3. Agente de WhatsApp (opcional): seguir `docs/whatsapp-agente.md` (Evolution na Railway, envs na
+   Vercel, conectar o QR).
 
-## Estado da verificação (23/11)
-- `tsc --noEmit` OK · `npm run lint` OK · `npm test` 69 testes OK · `npm run build` OK.
-- `schema.sql` rodado 2x seguidas + `seed.sql` em Postgres 16 local (com stubs do Supabase): OK.
-  Conferido: anon não lê `barbershops`; dono lê só a própria; dono não consegue mudar `active`.
-- **Ainda não testado no navegador** (precisa do Supabase de verdade com o seed).
+## Estado da verificação (30/11)
+- `tsc --noEmit` OK · `npm run lint` OK · `npm test` 111 testes OK · `npm run build` OK.
+- `schema.sql` rodado 3x seguidas + `seed.sql` em Postgres 16 local (Docker, com stubs do
+  Supabase): OK. Conferido nas tabelas novas do WhatsApp: barbeiro lê só a própria barbearia, só
+  altera `mode` da conversa, não grava mensagem nem liga o agente pela sessão; anon não vê nada;
+  `external_id` repetido é recusado.
+- Webhook em produção local (`next start`): sem segredo/segredo errado → 401; grupo ignorado; texto
+  aceito com 200 em ~7 ms (processamento no `after()`). Cron sem `CRON_SECRET` → 401.
+- **Ainda não testado ponta a ponta com a Evolution e a IA de verdade** (precisa da Evolution no
+  ar, das envs e de um número conectado). Telas novas também não foram abertas no navegador.
 
 ## Pronto
 - **Banco (schema.sql)**: clientes, bloqueios, horário fixo (series_id), lista de espera, vendas
@@ -50,13 +57,49 @@ Branch: `feature/clientes` (nada commitado, a pedido). Última sessão: 23/11/20
 - Limite de 1000 linhas do Supabase: `monthByBarber` (comissões/desempenho) e relatórios agora
   paginam com `fetchAll`.
 
+## Feito em 30/11 — Agente de WhatsApp
+- **Banco**: `whatsapp_connections`, `whatsapp_conversations` (com `remote_jid` para responder a
+  contatos `@lid`), `whatsapp_messages` (`external_id` único por barbearia) e
+  `appointments.reminder_sent_at`, com RLS e grant por coluna (`mode`). `source = 'whatsapp'` já
+  passava na constraint e no `normalizeSource`.
+- **Evolution** (`lib/evolution.ts`): criar instância com webhook + header secreto, QR, estado,
+  logout, presença e envio com "digitando…" de 1,5–6 s; @lid respondido no mesmo JID.
+- **Webhook** `/api/whatsapp/webhook`: segredo, 200 imediato + `after()`, barbearia pelo nome da
+  instância no banco, idempotência, mídia → aviso único + equipe, rajadas viram 1 resposta,
+  3 s entre respostas e 30 por dia por conversa.
+- **Agente** (`lib/agent/`): prompt com dados reais, ferramentas (serviços, horários, agendar,
+  meus agendamentos, cancelar, remarcar, informar telefone, chamar barbeiro) sobre
+  `computeAvailability`/`bookAppointment`; falha da IA → "Já vou te responder…" + modo humano.
+  Decisões: agendamento entra como **solicitado**; contato sem número → agente pede o WhatsApp.
+- **Lembretes** `/api/cron/lembretes` + `vercel.json` (de hora em hora).
+- **Painel**: Ajustes → WhatsApp automático (QR com atualização a cada 3 s, status, desconectar,
+  ligar agente, aviso de conexão não oficial) e `/admin/conversas` (Mais → Atendimento).
+- Regra "cliente pode cancelar" agora é uma só (`customerCanCancel`), usada pelo link `/h` e pelo
+  agente. `bookAppointment` ganhou `replacingAppointmentId` (remarcar não conta no limite de 2).
+
+## Feito em 07/12 — App Android/iOS
+- `mobile/`: casca Capacitor que abre o site em `/admin` (ver `mobile/README.md`). Android testado
+  no emulador: login, sessão, voltar, wa.me abre fora do app, tela sem conexão. iOS só gerado.
+- Falta publicar o site (nenhum projeto na Vercel ainda) antes de gerar a versão das lojas.
+- Corrigido: consultas com `.limit(5000/10000)` eram cortadas em 1000 linhas (fiado, clube,
+  avaliações, entradas do financeiro); agora usam `fetchAll`.
+
+## Feito em 07/12 — o que faltava no produto
+- Esqueci minha senha, troca de senha do barbeiro pelo dono, Minha conta com exclusão,
+  `/privacidade`, telas de erro e carregamento, lembretes 1x por dia (dia de amanhã).
+- **Pendente do usuário:** rodar `schema.sql` de novo (função `delete_barbershop`); SMTP e Redirect
+  URL no Supabase; preencher os dados da empresa em `/privacidade`.
+
 ## Próximos passos
 1. Rodar `schema.sql` no Supabase e testar no navegador com o seed (celular de verdade também):
-   agenda, vender, financeiro, clube, relatórios, desempenho, cadastros, plano, página pública.
-2. Ainda usam `.limit(5000/10000)`, que o Supabase corta em 1000: `fiado/page.tsx`,
-   `avaliacoes/page.tsx`, `clube/page.tsx`, `financeiro/extra-income.ts`, `lib/debts.ts`.
-   Trocar por `fetchAll` (lib/customer-data.ts).
-3. Atualizar README e a planilha (aba Roadmap).
+   agenda, vender, financeiro, clube, relatórios, desempenho, cadastros, plano, página pública,
+   Ajustes → WhatsApp e Conversas.
+2. Subir a Evolution (docs/whatsapp-agente.md), configurar as envs, conectar um número de teste e
+   conversar de outro celular: agendar, remarcar, cancelar, áudio, pedir pessoa. Confirmar que a
+   versão da Evolution envia os `headers` do webhook (senão o app recebe 401).
+3. Decidir o cron no plano Hobby (1x/dia no `vercel.json` ou agendador externo de hora em hora).
+4. Atualizar a planilha (aba Roadmap).
 
-Fora do escopo por decisão: gateway de pagamento (cobrança manual), WhatsApp automático (wa.me
-com 1 toque), multiunidade.
+Fora do escopo por decisão: gateway de pagamento (cobrança manual), multiunidade. O WhatsApp
+automático saiu desta lista: agora existe como agente opcional (conexão não oficial); o `wa.me`
+com 1 toque continua sendo o padrão para quem não conectar.

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // App das lojas: projeto separado, com dependências próprias.
+    "mobile/**",
     // Ferramentas de agentes (fora do git; podem conter cópias do projeto).
     ".agents/**",
     ".aider-desk/**",

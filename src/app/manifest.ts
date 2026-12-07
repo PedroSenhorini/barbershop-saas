@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    // O app só tem tema claro: o fundo da tela de abertura é o mesmo da página.
+    // Cor da tela de abertura (tema claro).
     background_color: "#ffffff",
     theme_color: "#ffffff",
     lang: "pt-BR",

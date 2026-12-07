@@ -134,6 +134,12 @@ export default function LandingPage() {
           </Link>
         </div>
       </section>
+
+      <footer className="px-5 pb-8 text-center text-sm text-muted-foreground">
+        <Link href="/privacidade" className="inline-flex min-h-11 items-center underline underline-offset-2">
+          Política de privacidade
+        </Link>
+      </footer>
     </div>
   );
 }

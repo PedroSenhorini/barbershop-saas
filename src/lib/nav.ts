@@ -12,6 +12,7 @@ import {
   ListOrdered,
   Megaphone,
   MessageCircle,
+  MessagesSquare,
   Package,
   Percent,
   Repeat,
@@ -23,6 +24,7 @@ import {
   Star,
   Trophy,
   UserPlus,
+  UserRound,
   Users,
   Wallet,
 } from "lucide-react";
@@ -53,6 +55,7 @@ export const NAV_AREAS: NavArea[] = [
       { href: "/admin/bloqueios", label: "Bloqueios", hint: "Folga, férias e intervalos que somem da agenda.", icon: CalendarOff },
       { href: "/admin/horarios-fixos", label: "Horários fixos", hint: "Clientes que vêm sempre no mesmo dia e hora.", icon: Repeat },
       { href: "/admin/espera", label: "Lista de espera", hint: "Quem quer encaixe; avise quando abrir vaga.", icon: ListOrdered },
+      { href: "/admin/conversas", label: "Conversas", hint: "WhatsApp: o agente e quem precisa de você.", icon: MessagesSquare },
     ],
   },
   {
@@ -108,6 +111,7 @@ export const NAV_AREAS: NavArea[] = [
       { href: "/admin/equipe", label: "Equipe", hint: "Barbeiros e acessos.", icon: Users, ownerOnly: true },
       { href: "/admin/ajustes", label: "Ajustes", hint: "Dados, horários e link.", icon: Settings, ownerOnly: true },
       { href: "/admin/plano", label: "Plano e indicação", hint: "Seu plano do sistema e indique e ganhe.", icon: Rocket, ownerOnly: true },
+      { href: "/admin/conta", label: "Minha conta", hint: "Privacidade e exclusão da conta.", icon: UserRound },
       { href: "/admin/novidades", label: "Novidades", hint: "O que mudou no sistema.", icon: Sparkles },
     ],
   },

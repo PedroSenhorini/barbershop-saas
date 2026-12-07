@@ -138,6 +138,8 @@ export type Appointment = {
   customer_confirmed_at: string | null;
   payment_method: PaymentMethod | null;
   amount_paid: number | null;
+  /** Lembrete da véspera já enviado pelo WhatsApp (cron). */
+  reminder_sent_at: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -316,6 +318,46 @@ export type Lead = {
   created_at: string;
 };
 
+export type WhatsAppStatus = "desconectado" | "aguardando_qr" | "conectado";
+export type ConversationMode = "agente" | "humano";
+export type MessageAuthor = "cliente" | "agente" | "barbeiro";
+
+export type WhatsAppConnection = {
+  barbershop_id: string;
+  instance_name: string;
+  status: WhatsAppStatus;
+  phone: string | null;
+  connected_at: string | null;
+  agent_enabled: boolean;
+  updated_at: string;
+};
+
+export type WhatsAppConversation = {
+  id: string;
+  barbershop_id: string;
+  /** Para quem responder: "<número>@s.whatsapp.net" ou "<id>@lid". */
+  remote_jid: string;
+  /** Só dígitos, com DDI; nulo enquanto o número é desconhecido (@lid). */
+  customer_phone: string | null;
+  customer_name: string | null;
+  mode: ConversationMode;
+  last_message_at: string;
+  handoff_reason: string | null;
+  media_notice_sent: boolean;
+  created_at: string;
+};
+
+export type WhatsAppMessage = {
+  id: string;
+  conversation_id: string;
+  barbershop_id: string;
+  direction: "in" | "out";
+  author: MessageAuthor;
+  body: string;
+  external_id: string | null;
+  created_at: string;
+};
+
 export type AppointmentWithRelations = Appointment & {
   service: Pick<Service, "id" | "name" | "duration_minutes" | "price"> | null;
   barber: Pick<StaffUser, "id" | "full_name"> | null;
@@ -424,6 +466,12 @@ export type Database = {
       club_subscriptions: Table<ClubSubscription, "barbershop_id" | "customer_id" | "plan_id" | "price">;
       club_payments: Table<ClubPayment, "barbershop_id" | "subscription_id" | "amount" | "payment_method" | "period_start">;
       leads: Table<Lead, "barbershop_id" | "name" | "phone">;
+      whatsapp_connections: Table<WhatsAppConnection, "barbershop_id" | "instance_name">;
+      whatsapp_conversations: Table<WhatsAppConversation, "barbershop_id" | "remote_jid">;
+      whatsapp_messages: Table<
+        WhatsAppMessage,
+        "conversation_id" | "barbershop_id" | "direction" | "author" | "body"
+      >;
       products: {
         Row: Product;
         Insert: Partial<Product> & Pick<Product, "barbershop_id" | "name">;
@@ -451,6 +499,7 @@ export type Database = {
       };
     };
     Functions: {
+      delete_barbershop: { Args: { p_barbershop_id: string }; Returns: undefined };
       register_purchase: {
         Args: { p_product_id: string; p_quantity: number; p_amount: number; p_spent_on: string };
         Returns: undefined;

@@ -1,4 +1,5 @@
 import type { requireStaff } from "@/lib/auth";
+import { fetchAll } from "@/lib/customer-data";
 import type { CashMethod, CashMovement } from "@/lib/supabase/types";
 import { zonedDateTime } from "@/lib/time";
 
@@ -26,16 +27,16 @@ export async function extraIncome(
 ): Promise<ExtraIncome> {
   const from = zonedDateTime(fromIso, "00:00", tz).toISOString();
   const to = zonedDateTime(toIsoExclusive, "00:00", tz).toISOString();
-  const [{ data: sales }, { data: debts }, { data: club }] = await Promise.all([
-    supabase.from("sales").select("payment_method, total").gte("created_at", from).lt("created_at", to).limit(10000),
-    supabase.from("debt_payments").select("payment_method, amount").gte("paid_on", fromIso).lt("paid_on", toIsoExclusive).limit(10000),
-    supabase.from("club_payments").select("payment_method, amount").gte("paid_on", fromIso).lt("paid_on", toIsoExclusive).limit(10000),
+  const [sales, debts, club] = await Promise.all([
+    fetchAll((a, b) => supabase.from("sales").select("payment_method, total").gte("created_at", from).lt("created_at", to).order("id").range(a, b)),
+    fetchAll((a, b) => supabase.from("debt_payments").select("payment_method, amount").gte("paid_on", fromIso).lt("paid_on", toIsoExclusive).order("id").range(a, b)),
+    fetchAll((a, b) => supabase.from("club_payments").select("payment_method, amount").gte("paid_on", fromIso).lt("paid_on", toIsoExclusive).order("id").range(a, b)),
   ]);
 
   const byMethod: Record<CashMethod, number> = { dinheiro: 0, pix: 0, cartao: 0 };
   let salesTotal = 0;
   let salesOnCredit = 0;
-  for (const s of sales ?? []) {
+  for (const s of sales) {
     if (s.payment_method === "fiado") salesOnCredit += Number(s.total);
     else {
       byMethod[s.payment_method] += Number(s.total);
@@ -43,12 +44,12 @@ export async function extraIncome(
     }
   }
   let debtsReceived = 0;
-  for (const d of debts ?? []) {
+  for (const d of debts) {
     byMethod[d.payment_method] += Number(d.amount);
     debtsReceived += Number(d.amount);
   }
   let clubTotal = 0;
-  for (const c of club ?? []) {
+  for (const c of club) {
     byMethod[c.payment_method] += Number(c.amount);
     clubTotal += Number(c.amount);
   }

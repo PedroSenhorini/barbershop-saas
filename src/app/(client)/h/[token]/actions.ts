@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dateIsoInZone } from "@/lib/time";
+import { customerCanCancel } from "@/lib/appointment-status";
 import type { AppointmentStatus } from "@/lib/supabase/types";
 
 /**
@@ -15,8 +16,6 @@ import type { AppointmentStatus } from "@/lib/supabase/types";
 const tokenSchema = z.string().regex(/^[0-9a-f]{32}$/);
 const actionSchema = z.enum(["confirmar", "a_caminho", "cancelar"]);
 export type CustomerAction = z.infer<typeof actionSchema>;
-
-const CANCELLABLE: AppointmentStatus[] = ["solicitado", "confirmado", "a_caminho"];
 
 export async function respondToAppointment(
   token: string,
@@ -62,7 +61,7 @@ export async function respondToAppointment(
       };
       break;
     case "cancelar":
-      if (!CANCELLABLE.includes(appt.status) || now >= startsAt) {
+      if (!customerCanCancel(appt.status, startsAt, now)) {
         return { error: "Este horário não pode mais ser cancelado por aqui. Fale com a barbearia." };
       }
       update = { status: "cancelado" };

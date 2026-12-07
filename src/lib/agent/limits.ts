@@ -1,0 +1,75 @@
+import { addDaysIso, dateIsoInZone, zonedDateTime } from "@/lib/time";
+
+/**
+ * Regras de ritmo do agente e dos lembretes, sem relógio implícito: quem chama
+ * passa o "agora" (testável e sem Date.now() espalhado).
+ */
+
+/** Intervalo mínimo entre duas respostas do agente na mesma conversa. */
+export const MIN_REPLY_GAP_MS = 3_000;
+/** Respostas do agente por conversa por dia; passou disso, chama o barbeiro. */
+export const DAILY_AGENT_LIMIT = 30;
+/** Mensagens do histórico enviadas ao modelo. */
+export const HISTORY_LIMIT = 20;
+/** Passos de ferramenta por mensagem recebida. */
+export const MAX_TOOL_STEPS = 5;
+/** Tempo máximo para a IA responder. */
+export const AI_TIMEOUT_MS = 25_000;
+/** Intervalo mínimo entre lembretes da mesma instância (anti-bloqueio). */
+export const REMINDER_GAP_MS = 8_000;
+
+/** Quanto esperar antes de responder para respeitar o intervalo mínimo. */
+export function replyWaitMs(lastAgentReplyAt: number | null, now: number) {
+  if (lastAgentReplyAt === null) return 0;
+  return Math.max(0, lastAgentReplyAt + MIN_REPLY_GAP_MS - now);
+}
+
+export function exceededDailyLimit(agentRepliesToday: number) {
+  return agentRepliesToday >= DAILY_AGENT_LIMIT;
+}
+
+/** "Digitando…" proporcional ao texto: entre 1,5 s e 6 s. */
+export function typingDelayMs(text: string) {
+  return Math.min(6_000, Math.max(1_500, text.length * 45));
+}
+
+/** Lembrete só em horário comercial: nunca entre 21h e 8h (hora local). */
+export function canSendRemindersAt(localHour: number) {
+  return localHour >= 8 && localHour < 21;
+}
+
+/**
+ * Janela dos lembretes: o dia de amanhã inteiro, no fuso da barbearia. Assim
+ * basta uma execução por dia (limite do plano gratuito da Vercel); rodar mais
+ * vezes só pega quem marcou depois, sem repetir ninguém.
+ */
+export function reminderWindow(now: number, timeZone: string) {
+  const tomorrow = addDaysIso(dateIsoInZone(new Date(now), timeZone), 1);
+  return {
+    from: zonedDateTime(tomorrow, "00:00", timeZone),
+    to: zonedDateTime(addDaysIso(tomorrow, 1), "00:00", timeZone),
+  };
+}
+
+export type InboundKind = "text" | "media";
+
+/**
+ * O que fazer com uma mensagem recebida, já gravada (ou não, se repetida).
+ * - duplicate: o mesmo external_id já tinha sido processado → nada.
+ * - media: avisa uma vez que só entende texto e chama o barbeiro.
+ * - agente desligado ou conversa com o barbeiro → só guarda.
+ */
+export type InboundDecision = "ignorar" | "aviso_midia" | "so_guardar" | "responder";
+
+export function decideInbound(input: {
+  duplicate: boolean;
+  kind: InboundKind;
+  agentEnabled: boolean;
+  mode: "agente" | "humano";
+  mediaNoticeSent: boolean;
+}): InboundDecision {
+  if (input.duplicate) return "ignorar";
+  if (!input.agentEnabled || input.mode === "humano") return "so_guardar";
+  if (input.kind === "media") return input.mediaNoticeSent ? "so_guardar" : "aviso_midia";
+  return "responder";
+}

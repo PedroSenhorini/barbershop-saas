@@ -73,7 +73,48 @@ nada.
    barbeiros (com senha inicial definida pelo dono), horários por dia da
    semana com intervalo de almoço, e o link da barbearia.
 
-## Cobrança (manual)
+## Agente de WhatsApp
+
+Opcional. Um assistente com IA atende os clientes no WhatsApp da barbearia: tira dúvidas,
+mostra horários livres, agenda, remarca e cancela, e passa a conversa para a equipe quando
+precisa. Guia completo (Railway, variáveis, webhook e testes): [docs/whatsapp-agente.md](docs/whatsapp-agente.md).
+
+- **Conexão:** Evolution API v2 em modo Baileys, **não oficial** (o WhatsApp pode bloquear o
+  número), hospedada fora da Vercel (Railway ou VPS). Uma instância por barbearia, com o id da
+  barbearia como nome. O dono conecta pelo QR em **Ajustes → WhatsApp automático** e liga o agente.
+- **Webhook:** `POST /api/whatsapp/webhook`, protegido pelo header `x-webhook-secret`. Responde
+  200 na hora e processa com `after()`; a barbearia vem sempre do nome da instância conferido no
+  banco; mensagem repetida (mesmo id da Evolution) é ignorada.
+- **IA:** AI SDK 7 pelo AI Gateway da Vercel (`AI_MODEL` define o modelo), com ferramentas
+  (`src/lib/agent/tools.ts`) que usam o `barbershop_id` e o telefone da conversa, nunca valores do
+  modelo. Agendar e remarcar passam por `bookAppointment`, como o site; o agendamento entra como
+  **solicitado** com origem `whatsapp`.
+- **Equipe:** **Mais → Atendimento → Conversas** mostra as conversas, o selo "Precisa de você"
+  quando o agente passou a vez, e deixa assumir, devolver e responder pelo próprio painel.
+- **Lembretes:** `GET /api/cron/lembretes` (Cron da Vercel uma vez por dia, `vercel.json`,
+  protegido por `CRON_SECRET`) avisa quem tem horário amanhã, com o link `/h/<token>`. Limites e
+  como rodar mais vezes: ver o guia.
+- **Variáveis:** `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_WEBHOOK_SECRET`,
+  `AI_GATEWAY_API_KEY`, `AI_MODEL`, `CRON_SECRET` (todas no `.env.example`). Sem a Evolution
+  configurada, o resto do app funciona normalmente.
+
+## App Android e iOS
+
+Em `mobile/`, uma casca Capacitor do site publicado. Como compilar e publicar: [mobile/README.md](mobile/README.md).
+
+## Conta, senha e privacidade
+
+- **Esqueci minha senha** (`/esqueci-senha` → e-mail → `/nova-senha`). No painel do Supabase:
+  1. **Authentication → URL Configuration**: em *Redirect URLs*, adicione
+     `https://SEU-DOMINIO/nova-senha` (e `http://localhost:3000/nova-senha` para testar).
+  2. **Authentication → SMTP**: configure um servidor de e-mail. Sem isso o Supabase **só envia
+     para os e-mails da equipe do projeto**, e os barbeiros não recebem nada.
+- O dono também troca a senha de um barbeiro em **Equipe**, sem e-mail.
+- **Excluir conta** em **Mais → Minha conta**. O único dono apaga a barbearia inteira (função
+  `delete_barbershop` do `schema.sql`); os demais apagam só o próprio acesso.
+- **Política de privacidade** em `/privacidade`. Preencha os dados da empresa no arquivo da página.
+
+## Cobrança (manual)
 
 Cada barbearia tem a coluna `barbershops.active`. Para suspender quem não
 pagou, desligue `active` no Table Editor do Supabase: a página pública para
@@ -96,6 +137,10 @@ dependem do Supabase:
 - `src/lib/slots.test.ts` — horários livres: sobreposição, barbeiro
   específico vs. "qualquer um", agendamento sem barbeiro ocupando a
   capacidade da equipe, horários no passado.
+- `src/lib/agent/*.test.ts` — agente de WhatsApp: telefone e JID (`@lid`, o 9
+  do celular), leitura do webhook da Evolution, mensagem repetida ignorada,
+  limites de ritmo e de lembretes, prompt com os dados da barbearia, data
+  inválida, horário passado e cancelar agendamento de outro telefone.
 
 A regra de horários livres fica em `computeFreeSlots` (`lib/slots.ts`), uma
 função pura; `computeAvailability` (`lib/availability.ts`) só busca os dados
@@ -115,9 +160,8 @@ nenhum passo acessa um banco de verdade.
   `active` fica de fora: só muda pela service role (painel do Supabase).
 - **Formato do slug no banco.** A constraint `barbershops_slug_format_check`
   repete a regra de `lib/slugs.ts` (letras minúsculas, números e hífen).
-- **Leitura de `barbershops`.** Hoje a policy de select é pública: qualquer
-  pessoa com a chave anon consegue listar as barbearias. A restrição ainda
-  não foi aplicada.
+- **Leitura de `barbershops`.** Só a equipe lê a própria barbearia. As páginas
+  públicas leem pelo servidor (`lib/public-barbershop.ts`), só as colunas mostradas.
 - **Anti-spam no agendamento público e no cadastro**, sem serviço pago:
   - no máximo 2 agendamentos futuros ativos por telefone em cada barbearia
     (encaixes feitos pelo painel não têm limite);

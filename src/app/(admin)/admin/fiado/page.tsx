@@ -6,6 +6,7 @@ import { Empty, Page, PageHeader, Stat, fieldClass } from "@/components/page-ui"
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { requireOwnerPage } from "@/lib/auth";
+import { fetchAll } from "@/lib/customer-data";
 import { formatDaysAgo } from "@/lib/customers";
 import { openDebts, type Debt } from "@/lib/debts";
 import { formatCurrency } from "@/lib/format";
@@ -16,8 +17,8 @@ import { receiveDebt } from "./actions";
 export default async function DebtsPage() {
   const { supabase, barbershop } = await requireOwnerPage();
   const debts = await openDebts(supabase);
-  const { data: customers } = await supabase.from("customers").select("id, phone").limit(5000);
-  const phones = new Map((customers ?? []).map((c) => [c.id, c.phone]));
+  const customers = await fetchAll((a, b) => supabase.from("customers").select("id, phone").order("id").range(a, b));
+  const phones = new Map(customers.map((c) => [c.id, c.phone]));
 
   const groups = new Map<string, Debt[]>();
   for (const d of debts) {

@@ -1,4 +1,5 @@
 import type { requireStaff } from "@/lib/auth";
+import { fetchAll } from "@/lib/customer-data";
 
 type Supabase = Awaited<ReturnType<typeof requireStaff>>["supabase"];
 
@@ -19,30 +20,32 @@ export type Debt = {
  * menos o que já foi quitado em debt_payments. Só o dono enxerga (RLS).
  */
 export async function openDebts(supabase: Supabase, customerId?: string): Promise<Debt[]> {
-  let appts = supabase
-    .from("appointments")
-    .select("id, customer_id, customer_name, scheduled_at, amount_paid, service:services(name, price)")
-    .eq("status", "finalizado")
-    .eq("payment_method", "fiado");
-  let sales = supabase.from("sales").select("id, customer_id, created_at, total").eq("payment_method", "fiado");
-  if (customerId) {
-    appts = appts.eq("customer_id", customerId);
-    sales = sales.eq("customer_id", customerId);
-  }
+  const appts = (from: number, to: number) => {
+    const query = supabase
+      .from("appointments")
+      .select("id, customer_id, customer_name, scheduled_at, amount_paid, service:services(name, price)")
+      .eq("status", "finalizado")
+      .eq("payment_method", "fiado");
+    return (customerId ? query.eq("customer_id", customerId) : query).order("id").range(from, to);
+  };
+  const sales = (from: number, to: number) => {
+    const query = supabase.from("sales").select("id, customer_id, created_at, total").eq("payment_method", "fiado");
+    return (customerId ? query.eq("customer_id", customerId) : query).order("id").range(from, to);
+  };
 
-  const [{ data: a }, { data: s }, { data: payments }, { data: customers }] = await Promise.all([
-    appts.limit(1000),
-    sales.limit(1000),
-    supabase.from("debt_payments").select("appointment_id, sale_id, amount").limit(5000),
-    supabase.from("customers").select("id, name").limit(5000),
+  const [a, s, payments, customers] = await Promise.all([
+    fetchAll(appts),
+    fetchAll(sales),
+    fetchAll((a, b) => supabase.from("debt_payments").select("appointment_id, sale_id, amount").order("id").range(a, b)),
+    fetchAll((a, b) => supabase.from("customers").select("id, name").order("id").range(a, b)),
   ]);
 
   const paidBy = new Map<string, number>();
-  for (const p of payments ?? []) {
+  for (const p of payments) {
     const key = p.appointment_id ?? p.sale_id!;
     paidBy.set(key, (paidBy.get(key) ?? 0) + Number(p.amount));
   }
-  const names = new Map((customers ?? []).map((c) => [c.id, c.name]));
+  const names = new Map(customers.map((c) => [c.id, c.name]));
 
   type ApptRow = {
     id: string;
@@ -54,7 +57,7 @@ export async function openDebts(supabase: Supabase, customerId?: string): Promis
   };
 
   const debts: Debt[] = [
-    ...((a ?? []) as unknown as ApptRow[]).map((x) => {
+    ...(a as unknown as ApptRow[]).map((x) => {
       const amount = Number(x.amount_paid ?? x.service?.price ?? 0);
       return {
         kind: "appointment" as const,
@@ -68,7 +71,7 @@ export async function openDebts(supabase: Supabase, customerId?: string): Promis
         remaining: 0,
       };
     }),
-    ...(s ?? []).map((x) => ({
+    ...s.map((x) => ({
       kind: "sale" as const,
       id: x.id,
       customerId: x.customer_id,
