@@ -11,7 +11,7 @@ export default async function ServicesPage() {
     // Sem este filtro, a RLS (serviço ativo é público) traria os de todas as barbearias.
     .eq("barbershop_id", barbershop.id)
     .order("active", { ascending: false })
-    .order("price");
+    .order("price").throwOnError();
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 p-4 md:p-6">

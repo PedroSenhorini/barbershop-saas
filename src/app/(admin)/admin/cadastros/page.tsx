@@ -30,8 +30,8 @@ export default async function LeadsPage({
   let query = supabase.from("leads").select("*").order("created_at", { ascending: false }).limit(300);
   if (filter === "abertos") query = query.in("status", ["novo", "contatado"]);
   const [{ data }, { count: converted }, siteUrl] = await Promise.all([
-    query,
-    supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "virou_cliente"),
+    query.throwOnError(),
+    supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "virou_cliente").throwOnError(),
     getSiteUrl(),
   ]);
   const leads = (data ?? []) as Lead[];

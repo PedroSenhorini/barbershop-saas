@@ -45,15 +45,22 @@ export async function GET(request: NextRequest) {
   const now = new Date();
   const deadline = now.getTime() + TIME_BUDGET_MS;
 
-  const { data: connections } = await admin
+  const { data: connections, error: connectionsError } = await admin
     .from("whatsapp_connections")
     .select("barbershop_id, instance_name")
     .eq("status", "conectado")
     .eq("agent_enabled", true);
-  const { data: shops } = await admin
+  const { data: shops, error: shopsError } = await admin
     .from("barbershops")
     .select("id, name, timezone, active")
     .in("id", (connections ?? []).map((c) => c.barbershop_id));
+
+  // 500 em vez de "ok, nada a enviar": a falha aparece no log do Cron.
+  const readError = connectionsError ?? shopsError;
+  if (readError) {
+    console.error("[lembretes] falha ao ler o banco:", readError.message);
+    return Response.json({ ok: false }, { status: 500 });
+  }
 
   // Uma fila por instância; instâncias diferentes correm em paralelo.
   const results = await Promise.all(
@@ -65,7 +72,7 @@ export async function GET(request: NextRequest) {
       }
 
       const { from, to } = reminderWindow(now.getTime(), shop.timezone);
-      const { data: appts } = await admin
+      const { data: appts, error: apptsError } = await admin
         .from("appointments")
         .select("id, customer_name, customer_phone, scheduled_at, public_token, service:services(name), barber:users(full_name)")
         .eq("barbershop_id", conn.barbershop_id)
@@ -75,6 +82,11 @@ export async function GET(request: NextRequest) {
         .lt("scheduled_at", to.toISOString())
         .order("scheduled_at")
         .limit(100);
+      // Sem lançar: a falha de uma barbearia não pode parar as outras.
+      if (apptsError) {
+        console.error(`[lembretes] falha ao ler a agenda de ${conn.barbershop_id}:`, apptsError.message);
+        return { shop: conn.barbershop_id, sent: 0, skipped: "erro ao ler a agenda" };
+      }
 
       let sent = 0;
       for (const appt of appts ?? []) {

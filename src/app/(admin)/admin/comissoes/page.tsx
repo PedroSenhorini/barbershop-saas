@@ -25,7 +25,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
       .from("users")
       .select("id, full_name, commission_percent, product_commission_percent, monthly_goal")
       .eq("active", true)
-      .order("full_name"),
+      .order("full_name").throwOnError(),
     monthByBarber(supabase, month, barbershop.timezone),
   ]);
   const byId = new Map(stats.map((s) => [s.barberId, s]));

@@ -19,7 +19,7 @@ export const getStaffContext = cache(async () => {
     .from("users")
     .select("*, barbershop:barbershops(*)")
     .eq("id", userId)
-    .single();
+    .maybeSingle().throwOnError();
 
   if (!data || !data.active) return null;
 

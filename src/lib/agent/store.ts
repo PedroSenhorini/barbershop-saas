@@ -20,7 +20,7 @@ export async function getConnectionByInstance(instance: string) {
     .from("whatsapp_connections")
     .select("*")
     .eq("instance_name", instance)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
   return (data as WhatsAppConnection | null) ?? null;
 }
 
@@ -29,7 +29,7 @@ export async function getConnection(barbershopId: string) {
     .from("whatsapp_connections")
     .select("*")
     .eq("barbershop_id", barbershopId)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
   return (data as WhatsAppConnection | null) ?? null;
 }
 
@@ -56,7 +56,7 @@ export async function upsertConversation(
       .select("*")
       .eq("barbershop_id", barbershopId)
       .eq("remote_jid", contact.remoteJid)
-      .maybeSingle();
+      .maybeSingle().throwOnError();
     if (byJid.data) return byJid.data as WhatsAppConversation;
     if (!contact.phone) return null;
     const byPhone = await client
@@ -64,7 +64,7 @@ export async function upsertConversation(
       .select("*")
       .eq("barbershop_id", barbershopId)
       .eq("customer_phone", contact.phone)
-      .maybeSingle();
+      .maybeSingle().throwOnError();
     return (byPhone.data as WhatsAppConversation | null) ?? null;
   };
 
@@ -99,7 +99,7 @@ export async function upsertConversation(
 }
 
 export async function getConversation(id: string) {
-  const { data } = await db().from("whatsapp_conversations").select("*").eq("id", id).maybeSingle();
+  const { data } = await db().from("whatsapp_conversations").select("*").eq("id", id).maybeSingle().throwOnError();
   return (data as WhatsAppConversation | null) ?? null;
 }
 
@@ -153,7 +153,7 @@ export async function recentMessages(conversationId: string, limit: number) {
     .select("*")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .limit(limit).throwOnError();
   return ((data ?? []) as WhatsAppMessage[]).reverse();
 }
 
@@ -166,7 +166,7 @@ export async function latestInboundId(conversationId: string) {
     .eq("direction", "in")
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
   return data?.id ?? null;
 }
 
@@ -179,7 +179,7 @@ export async function lastAgentReplyAt(conversationId: string) {
     .eq("author", "agente")
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
   return data ? new Date(data.created_at).getTime() : null;
 }
 
@@ -189,6 +189,6 @@ export async function countAgentRepliesSince(conversationId: string, since: Date
     .select("id", { count: "exact", head: true })
     .eq("conversation_id", conversationId)
     .eq("author", "agente")
-    .gte("created_at", since.toISOString());
+    .gte("created_at", since.toISOString()).throwOnError();
   return count ?? 0;
 }

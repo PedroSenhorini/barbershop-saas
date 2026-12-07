@@ -67,7 +67,7 @@ async function finishedBetween(
     .lt("scheduled_at", zonedDateTime(toIsoExclusive, "00:00", tz).toISOString())
     .order("scheduled_at", { ascending: true });
   if (barberId) query = query.eq("barber_id", barberId);
-  const { data } = await query;
+  const { data } = await query.throwOnError();
   return (data ?? []) as unknown as Finished[];
 }
 
@@ -147,9 +147,9 @@ async function CashTab({
 }) {
   const [items, { data: count }, extra, { data: movements }] = await Promise.all([
     finishedBetween(supabase, day, addDaysIso(day, 1), tz),
-    supabase.from("cash_counts").select("*").eq("barbershop_id", shopId).eq("day", day).maybeSingle(),
+    supabase.from("cash_counts").select("*").eq("barbershop_id", shopId).eq("day", day).maybeSingle().throwOnError(),
     extraIncome(supabase, day, addDaysIso(day, 1), tz),
-    supabase.from("cash_movements").select("*").eq("day", day).order("created_at"),
+    supabase.from("cash_movements").select("*").eq("day", day).order("created_at").throwOnError(),
   ]);
   const totals = totalsByMethod(items);
   // Vendas, fiado recebido e mensalidades do Clube entram por forma de pagamento.
@@ -250,7 +250,7 @@ async function ExpensesTab({
       .gte("spent_on", range.first)
       .lte("spent_on", range.last)
       .order("spent_on", { ascending: false })
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false }).throwOnError(),
     extraIncome(supabase, range.first, `${range.next}-01`, tz),
   ]);
   const list = (expenses ?? []) as Expense[];
@@ -308,7 +308,7 @@ async function ExpensesTab({
 }
 
 async function StockTab({ supabase, today }: { supabase: Supabase; today: string }) {
-  const { data } = await supabase.from("products").select("*").order("name");
+  const { data } = await supabase.from("products").select("*").order("name").throwOnError();
   return <StockList products={(data ?? []) as Product[]} today={today} />;
 }
 

@@ -9,7 +9,7 @@ export default async function TeamPage() {
   const { data: staff } = await supabase
     .from("users")
     .select("*")
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true }).throwOnError();
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 p-4 md:p-6">

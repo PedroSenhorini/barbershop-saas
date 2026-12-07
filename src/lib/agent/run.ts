@@ -80,7 +80,7 @@ export async function replyToConversation(input: { conversationId: string; trigg
     .from("barbershops")
     .select("id, name, address, timezone, weekly_hours, active")
     .eq("id", conversation.barbershop_id)
-    .single();
+    .maybeSingle().throwOnError();
   if (!shop) return;
 
   const now = new Date();
@@ -107,7 +107,7 @@ export async function replyToConversation(input: { conversationId: string; trigg
       .select("id, name, price, duration_minutes, description")
       .eq("barbershop_id", shop.id)
       .eq("active", true)
-      .order("price"),
+      .order("price").throwOnError(),
     getBookableBarbers(shop.id),
     recentMessages(conversation.id, HISTORY_LIMIT),
   ]);

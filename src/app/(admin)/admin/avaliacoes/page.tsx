@@ -8,8 +8,8 @@ import type { CustomerFeedback } from "@/lib/supabase/types";
 export default async function ReviewsPage() {
   const { supabase, barbershop } = await requireStaff();
   const [{ data }, { data: staff }, customers] = await Promise.all([
-    supabase.from("customer_feedback").select("*").order("created_at", { ascending: false }).limit(500),
-    supabase.from("users").select("id, full_name"),
+    supabase.from("customer_feedback").select("*").order("created_at", { ascending: false }).limit(500).throwOnError(),
+    supabase.from("users").select("id, full_name").throwOnError(),
     fetchAll((a, b) => supabase.from("customers").select("id, name").order("id").range(a, b)),
   ]);
   const list = (data ?? []) as CustomerFeedback[];

@@ -23,7 +23,7 @@ export default async function PlanPage() {
   const { count: referred } = await createAdminClient()
     .from("barbershops")
     .select("id", { count: "exact", head: true })
-    .eq("referred_by", barbershop.id);
+    .eq("referred_by", barbershop.id).throwOnError();
 
   const daysLeft = trialDaysLeft(barbershop);
   const notice = trialNotice(daysLeft);

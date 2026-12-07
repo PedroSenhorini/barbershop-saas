@@ -58,12 +58,13 @@ export async function joinWaitlist(_prev: FormState, formData: FormData): Promis
 
   const supabase = createAdminClient();
   // Anti-spam: no máximo 2 pedidos em aberto por telefone.
-  const { count } = await supabase
+  const { count, error: countError } = await supabase
     .from("waitlist_entries")
     .select("id", { count: "exact", head: true })
     .eq("barbershop_id", shop.id)
     .eq("customer_phone", phone)
     .in("status", ["aguardando", "avisado"]);
+  if (countError) return { error: "Não foi possível salvar. Tente de novo." };
   if ((count ?? 0) >= 2) return { error: "Você já está na lista de espera. Avisaremos pelo WhatsApp." };
 
   let validService: string | null = null;

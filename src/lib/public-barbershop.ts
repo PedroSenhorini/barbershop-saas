@@ -18,6 +18,6 @@ export const loadPublicBarbershop = cache(async (slug: string) => {
     .maybeSingle();
   // Sem isso, um erro do banco (ex.: coluna nova sem rodar o schema.sql, ou
   // SUPABASE_SERVICE_ROLE_KEY errada) aparece só como "Barbearia não encontrada".
-  if (error) console.error(`[public-barbershop] erro ao buscar "${slug}": ${error.message}`);
+  if (error) throw new Error(`[public-barbershop] erro ao buscar "${slug}": ${error.message}`);
   return data;
 });

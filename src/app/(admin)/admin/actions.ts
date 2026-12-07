@@ -59,18 +59,20 @@ export async function updateAppointmentStatus(
 
   const supabase = await createClient();
   if (paymentFields.payment_method === "plano" || paymentFields.payment_method === "fiado") {
-    const { data: appt } = await supabase
+    const { data: appt, error: apptError } = await supabase
       .from("appointments")
       .select("customer_id")
       .eq("id", appointmentId)
       .maybeSingle();
+    if (apptError) return { error: "Não foi possível consultar agora. Tente de novo." };
     if (!appt?.customer_id) return { error: "Este atendimento não tem cliente cadastrado." };
     if (paymentFields.payment_method === "plano") {
-      const { count } = await supabase
+      const { count, error: clubError } = await supabase
         .from("club_subscriptions")
         .select("id", { count: "exact", head: true })
         .eq("customer_id", appt.customer_id)
         .eq("status", "ativa");
+      if (clubError) return { error: "Não foi possível consultar o Clube agora. Tente de novo." };
       if (!count) return { error: "Este cliente não tem assinatura ativa no Clube." };
     }
   }
@@ -104,22 +106,28 @@ export async function getPanelSlots(
   if (!ctx) return { error: "Sessão expirada. Entre de novo." };
   if (!isValidDateIso(dateIso)) return { error: "Data inválida." };
 
-  const { data: service } = await ctx.supabase
-    .from("services")
-    .select("duration_minutes")
-    .eq("id", serviceId)
-    .eq("barbershop_id", ctx.barbershop.id)
-    .single();
-  if (!service) return { error: "Serviço não encontrado." };
+  try {
+    const { data: service } = await ctx.supabase
+      .from("services")
+      .select("duration_minutes")
+      .eq("id", serviceId)
+      .eq("barbershop_id", ctx.barbershop.id)
+      .maybeSingle()
+      .throwOnError();
+    if (!service) return { error: "Serviço não encontrado." };
 
-  const slots = await computeAvailability({
-    barbershop: ctx.barbershop,
-    service,
-    barberId,
-    dateIso,
-    includePast: true,
-  });
-  return { slots };
+    const slots = await computeAvailability({
+      barbershop: ctx.barbershop,
+      service,
+      barberId,
+      dateIso,
+      includePast: true,
+    });
+    return { slots };
+  } catch (err) {
+    console.error("[horarios] falha ao consultar o banco:", err);
+    return { error: "Não foi possível consultar a agenda agora. Tente de novo." };
+  }
 }
 
 const manualSchema = z.object({

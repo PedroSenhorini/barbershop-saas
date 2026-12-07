@@ -78,7 +78,7 @@ export async function monthByBarber(supabase: Supabase, monthIso: string, tz: st
         .gte("scheduled_at", from)
         .lt("scheduled_at", to)
         .order("id")
-        .range(rangeFrom, rangeTo) as unknown as PromiseLike<{ data: Row[] | null }>,
+        .range(rangeFrom, rangeTo) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>,
     ),
     fetchAll<{ seller_id: string | null; total: number }>((rangeFrom, rangeTo) =>
       supabase

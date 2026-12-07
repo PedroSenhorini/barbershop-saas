@@ -28,8 +28,8 @@ export default async function AgendaPage({
         )
         .gte("scheduled_at", zonedDateTime(day, "00:00", tz).toISOString())
         .lt("scheduled_at", zonedDateTime(addDaysIso(day, 1), "00:00", tz).toISOString())
-        .order("scheduled_at", { ascending: true }),
-      supabase.from("appointments").select("id", { count: "exact", head: true }),
+        .order("scheduled_at", { ascending: true }).throwOnError(),
+      supabase.from("appointments").select("id", { count: "exact", head: true }).throwOnError(),
       supabase
         .from("services")
         .select("id, name, duration_minutes, price")
@@ -37,7 +37,7 @@ export default async function AgendaPage({
         // pública precisa): aqui filtramos a da equipe logada.
         .eq("barbershop_id", barbershop.id)
         .eq("active", true)
-        .order("price"),
+        .order("price").throwOnError(),
       getBookableBarbers(barbershop.id),
       getSiteUrl(),
     ]);

@@ -10,7 +10,7 @@ const money = (n: number | null) => (n === null ? "" : Number(n).toFixed(2).repl
 
 export default async function ProductsPage() {
   const { supabase } = await requireOwnerPage();
-  const { data } = await supabase.from("products").select("*").order("name");
+  const { data } = await supabase.from("products").select("*").order("name").throwOnError();
   const products = (data ?? []) as Product[];
 
   return (

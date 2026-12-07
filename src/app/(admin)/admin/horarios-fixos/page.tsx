@@ -33,10 +33,10 @@ export default async function RecurringPage({
       .gt("scheduled_at", new Date().toISOString())
       .in("status", ["solicitado", "confirmado"])
       .order("scheduled_at")
-      .limit(1000),
-    supabase.from("customers").select("id, name, phone").order("name").limit(1000),
-    supabase.from("services").select("id, name").eq("barbershop_id", barbershop.id).eq("active", true).order("name"),
-    supabase.from("users").select("id, full_name").eq("active", true).eq("takes_appointments", true).order("full_name"),
+      .limit(1000).throwOnError(),
+    supabase.from("customers").select("id, name, phone").order("name").limit(1000).throwOnError(),
+    supabase.from("services").select("id, name").eq("barbershop_id", barbershop.id).eq("active", true).order("name").throwOnError(),
+    supabase.from("users").select("id, full_name").eq("active", true).eq("takes_appointments", true).order("full_name").throwOnError(),
   ]);
 
   const series = new Map<string, { first: Occurrence; count: number }>();

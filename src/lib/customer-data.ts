@@ -8,10 +8,15 @@ type Supabase = Awaited<ReturnType<typeof requireStaff>>["supabase"];
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 20;
 
-export async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null }>) {
+/**
+ * Lê todas as páginas. Se uma falhar, lança: um total calculado com parte das
+ * linhas (ou nenhuma) apareceria na tela como se fosse o certo.
+ */
+export async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
   const rows: T[] = [];
   for (let i = 0; i < MAX_PAGES; i++) {
-    const { data } = await page(i * PAGE_SIZE, (i + 1) * PAGE_SIZE - 1);
+    const { data, error } = await page(i * PAGE_SIZE, (i + 1) * PAGE_SIZE - 1);
+    if (error) throw error;
     rows.push(...(data ?? []));
     if (!data || data.length < PAGE_SIZE) break;
   }

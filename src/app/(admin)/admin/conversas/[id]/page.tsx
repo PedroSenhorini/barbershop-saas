@@ -17,13 +17,13 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
 
   // Pela sessão: a RLS só devolve conversas desta barbearia.
   const [{ data: conversation }, { data: messages }] = await Promise.all([
-    supabase.from("whatsapp_conversations").select("*").eq("id", id).maybeSingle(),
+    supabase.from("whatsapp_conversations").select("*").eq("id", id).maybeSingle().throwOnError(),
     supabase
       .from("whatsapp_messages")
       .select("*")
       .eq("conversation_id", id)
       .order("created_at", { ascending: false })
-      .limit(100),
+      .limit(100).throwOnError(),
   ]);
   if (!conversation) notFound();
   const c = conversation as WhatsAppConversation;

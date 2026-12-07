@@ -51,7 +51,7 @@ export default async function BookingPage({
       .select("*")
       .eq("barbershop_id", barbershop.id)
       .eq("active", true)
-      .order("price"),
+      .order("price").throwOnError(),
     getBookableBarbers(barbershop.id),
   ]);
 

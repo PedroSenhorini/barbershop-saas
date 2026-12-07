@@ -54,7 +54,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         .gte("scheduled_at", fromTs)
         .lt("scheduled_at", toTs)
         .order("id")
-        .range(from, to) as unknown as PromiseLike<{ data: ApptRow[] | null }>,
+        .range(from, to) as unknown as PromiseLike<{ data: ApptRow[] | null; error: unknown }>,
     ),
     fetchAll<{ created_at: string; total: number }>((from, to) =>
       supabase.from("sales").select("created_at, total").gte("created_at", fromTs).lt("created_at", toTs).order("id").range(from, to),
@@ -66,7 +66,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       .from("users")
       .select("id", { count: "exact", head: true })
       .eq("active", true)
-      .eq("takes_appointments", true),
+      .eq("takes_appointments", true).throwOnError(),
   ]);
 
   const monthOf = (iso: string) => dateIsoInZone(new Date(iso), tz).slice(0, 7);

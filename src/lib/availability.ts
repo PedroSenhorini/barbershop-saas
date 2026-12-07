@@ -28,7 +28,7 @@ export async function getBookableBarbers(barbershopId: string) {
     .eq("barbershop_id", barbershopId)
     .eq("active", true)
     .eq("takes_appointments", true)
-    .order("created_at");
+    .order("created_at").throwOnError();
   return (data ?? []) as BookableBarber[];
 }
 
@@ -66,13 +66,13 @@ export async function computeAvailability({
       .eq("barbershop_id", barbershop.id)
       .not("status", "in", `(${INACTIVE_STATUSES.join(",")})`)
       .lt("scheduled_at", dayEnd.toISOString())
-      .gt("ends_at", dayStart.toISOString()),
+      .gt("ends_at", dayStart.toISOString()).throwOnError(),
     supabase
       .from("time_blocks")
       .select("starts_at, ends_at, barber_id")
       .eq("barbershop_id", barbershop.id)
       .lt("starts_at", dayEnd.toISOString())
-      .gt("ends_at", dayStart.toISOString()),
+      .gt("ends_at", dayStart.toISOString()).throwOnError(),
   ]);
 
   // Bloqueio (folga, férias) ocupa a agenda como um agendamento. Sem
@@ -125,9 +125,20 @@ export type BookingInput = {
   replacingAppointmentId?: string;
 };
 
-export async function bookAppointment(
-  input: BookingInput,
-): Promise<{ id: string; barberId: string; publicToken: string } | { error: string }> {
+type BookingResult = { id: string; barberId: string; publicToken: string } | { error: string };
+
+export async function bookAppointment(input: BookingInput): Promise<BookingResult> {
+  // Se uma leitura falhar, não agenda: sem ela, bloqueios e o limite por
+  // telefone passariam em branco.
+  try {
+    return await book(input);
+  } catch (err) {
+    console.error("[agendar] falha ao consultar o banco:", err);
+    return { error: "Não foi possível consultar a agenda agora. Tente de novo." };
+  }
+}
+
+async function book(input: BookingInput): Promise<BookingResult> {
   const supabase = createAdminClient();
 
   const [{ data: barbershop }, { data: service }] = await Promise.all([
@@ -135,12 +146,12 @@ export async function bookAppointment(
       .from("barbershops")
       .select("id, timezone, weekly_hours, active")
       .eq("id", input.barbershopId)
-      .single(),
+      .maybeSingle().throwOnError(),
     supabase
       .from("services")
       .select("id, duration_minutes, active, barbershop_id")
       .eq("id", input.serviceId)
-      .single(),
+      .maybeSingle().throwOnError(),
   ]);
 
   if (!barbershop || !service || service.barbershop_id !== barbershop.id) {
@@ -161,7 +172,7 @@ export async function bookAppointment(
       .not("status", "in", `(${INACTIVE_STATUSES.join(",")})`)
       .gt("scheduled_at", new Date().toISOString());
     if (input.replacingAppointmentId) countQuery = countQuery.neq("id", input.replacingAppointmentId);
-    const { count } = await countQuery;
+    const { count } = await countQuery.throwOnError();
     if ((count ?? 0) >= MAX_FUTURE_BOOKINGS_PER_PHONE) {
       return {
         error:

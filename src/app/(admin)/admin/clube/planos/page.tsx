@@ -38,7 +38,7 @@ function PlanFields({ plan }: { plan?: ClubPlan }) {
 
 export default async function PlansPage() {
   const { supabase } = await requireOwnerPage();
-  const { data } = await supabase.from("club_plans").select("*").order("active", { ascending: false }).order("price");
+  const { data } = await supabase.from("club_plans").select("*").order("active", { ascending: false }).order("price").throwOnError();
   const plans = (data ?? []) as ClubPlan[];
 
   return (

@@ -63,7 +63,8 @@ export async function spendCashback(_prev: CustomerFormState, formData: FormData
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Cliente inválido." };
   if (amount === null || amount <= 0) return { error: "Informe o valor." };
 
-  const { data: entries } = await ctx.supabase.from("cashback_entries").select("amount").eq("customer_id", id);
+  const { data: entries, error: readError } = await ctx.supabase.from("cashback_entries").select("amount").eq("customer_id", id);
+  if (readError) return { error: "Não foi possível consultar o saldo agora. Tente de novo." };
   const balance = Math.round((entries ?? []).reduce((s, e) => s + Number(e.amount), 0) * 100) / 100;
   if (amount > balance) return { error: `Saldo disponível: R$ ${balance.toFixed(2).replace(".", ",")}.` };
 

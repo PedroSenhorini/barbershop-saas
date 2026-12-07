@@ -21,9 +21,9 @@ export default async function WaitlistPage() {
       .select("*")
       .in("status", ["aguardando", "avisado"])
       .order("created_at")
-      .limit(300),
-    supabase.from("services").select("id, name").eq("barbershop_id", barbershop.id).eq("active", true).order("name"),
-    supabase.from("users").select("id, full_name").eq("active", true).eq("takes_appointments", true).order("full_name"),
+      .limit(300).throwOnError(),
+    supabase.from("services").select("id, name").eq("barbershop_id", barbershop.id).eq("active", true).order("name").throwOnError(),
+    supabase.from("users").select("id, full_name").eq("active", true).eq("takes_appointments", true).order("full_name").throwOnError(),
     getSiteUrl(),
   ]);
   const serviceName = new Map((services ?? []).map((s) => [s.id, s.name]));

@@ -47,7 +47,7 @@ async function loadOwnAppointment(ctx: AgentContext, appointmentId: string) {
     .select("id, service_id, barber_id, customer_name, customer_phone, scheduled_at, status")
     .eq("id", appointmentId)
     .eq("barbershop_id", ctx.shop.id)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
   return data;
 }
 
@@ -165,7 +165,7 @@ export function createAgentTools(ctx: AgentContext) {
           .not("status", "in", `(${INACTIVE.join(",")})`)
           .gt("scheduled_at", ctx.now.toISOString())
           .order("scheduled_at")
-          .limit(10);
+          .limit(10).throwOnError();
         return {
           agendamentos: (data ?? []).map((a) => ({
             appointment_id: a.id,

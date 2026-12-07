@@ -42,9 +42,9 @@ export default async function WeekPage({
       .gte("scheduled_at", from)
       .lt("scheduled_at", to)
       .not("status", "in", "(cancelado)")
-      .order("scheduled_at"),
-    supabase.from("time_blocks").select("*").lt("starts_at", to).gt("ends_at", from),
-    supabase.from("users").select("id, full_name").eq("active", true).order("full_name"),
+      .order("scheduled_at").throwOnError(),
+    supabase.from("time_blocks").select("*").lt("starts_at", to).gt("ends_at", from).throwOnError(),
+    supabase.from("users").select("id, full_name").eq("active", true).order("full_name").throwOnError(),
   ]);
 
   const names = new Map((staff ?? []).map((s) => [s.id, s.full_name.split(" ")[0]]));

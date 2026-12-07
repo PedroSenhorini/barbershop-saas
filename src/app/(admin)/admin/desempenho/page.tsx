@@ -26,7 +26,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
 
   const [stats, { data: staff }, firstVisits] = await Promise.all([
     monthByBarber(supabase, month, tz),
-    supabase.from("users").select("id, full_name, active").order("full_name"),
+    supabase.from("users").select("id, full_name, active").order("full_name").throwOnError(),
     fetchAll<{ customer_id: string; first_visit_at: string | null }>((from, to) =>
       supabase.from("customer_stats").select("customer_id, first_visit_at").order("customer_id").range(from, to),
     ),

@@ -20,8 +20,8 @@ export default async function BlocksPage() {
       .select("*")
       .gt("ends_at", new Date().toISOString())
       .order("starts_at")
-      .limit(200),
-    supabase.from("users").select("id, full_name").eq("active", true).order("full_name"),
+      .limit(200).throwOnError(),
+    supabase.from("users").select("id, full_name").eq("active", true).order("full_name").throwOnError(),
   ]);
   const names = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
 

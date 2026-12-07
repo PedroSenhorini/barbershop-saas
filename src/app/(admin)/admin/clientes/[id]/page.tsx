@@ -42,8 +42,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
   // A RLS só devolve clientes da barbearia de quem está logado.
   const [{ data: customer }, { data: stats }, { data: history }, siteUrl, { data: cashback }, { data: subscription }, debts] = await Promise.all([
-    supabase.from("customers").select("id, name, phone, notes, tags, created_at").eq("id", id).maybeSingle(),
-    supabase.from("customer_stats").select("*").eq("customer_id", id).maybeSingle(),
+    supabase.from("customers").select("id, name, phone, notes, tags, created_at").eq("id", id).maybeSingle().throwOnError(),
+    supabase.from("customer_stats").select("*").eq("customer_id", id).maybeSingle().throwOnError(),
     supabase
       .from("appointments")
       .select(
@@ -51,10 +51,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       )
       .eq("customer_id", id)
       .order("scheduled_at", { ascending: false })
-      .limit(HISTORY_LIMIT),
+      .limit(HISTORY_LIMIT).throwOnError(),
     getSiteUrl(),
-    supabase.from("cashback_entries").select("amount").eq("customer_id", id),
-    supabase.from("club_subscriptions").select("id, price, next_due_on, plan_id").eq("customer_id", id).eq("status", "ativa").maybeSingle(),
+    supabase.from("cashback_entries").select("amount").eq("customer_id", id).throwOnError(),
+    supabase.from("club_subscriptions").select("id, price, next_due_on, plan_id").eq("customer_id", id).eq("status", "ativa").maybeSingle().throwOnError(),
     isOwner ? openDebts(supabase, id) : Promise.resolve([]),
   ]);
 
@@ -63,7 +63,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const cashbackBalance = Math.round((cashback ?? []).reduce((sum, e) => sum + Number(e.amount), 0) * 100) / 100;
   const owed = debts.reduce((sum, d) => sum + d.remaining, 0);
   const planName = subscription
-    ? ((await supabase.from("club_plans").select("name").eq("id", subscription.plan_id).maybeSingle()).data?.name ?? "Plano")
+    ? ((await supabase.from("club_plans").select("name").eq("id", subscription.plan_id).maybeSingle().throwOnError()).data?.name ?? "Plano")
     : null;
 
   const s = stats as CustomerStats | null;

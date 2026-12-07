@@ -34,7 +34,7 @@ async function loadAppointment(token: string) {
       "id, status, scheduled_at, ends_at, customer_name, customer_confirmed_at, service:services(name), barber:users(full_name), barbershop:barbershops(name, phone, address, timezone, slug, google_review_url)",
     )
     .eq("public_token", token)
-    .single();
+    .maybeSingle().throwOnError();
   return data;
 }
 
@@ -113,7 +113,7 @@ export default async function CustomerAppointmentPage({
             .from("customer_feedback")
             .select("rating")
             .eq("appointment_id", appt.id)
-            .maybeSingle()
+            .maybeSingle().throwOnError()
         ).data
       : null;
 

@@ -20,7 +20,7 @@ async function load(slug: string) {
     .select("id, name")
     .eq("barbershop_id", shop.id)
     .eq("active", true)
-    .order("price");
+    .order("price").throwOnError();
   return { shop, services: services ?? [] };
 }
 

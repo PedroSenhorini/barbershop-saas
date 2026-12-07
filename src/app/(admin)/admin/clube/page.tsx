@@ -30,12 +30,12 @@ export default async function ClubPage() {
   const month = today.slice(0, 7);
 
   const [{ data: subs }, { data: plans }, customers, { data: payments }, stats, { data: staff }] = await Promise.all([
-    supabase.from("club_subscriptions").select("*").eq("status", "ativa").order("next_due_on"),
-    supabase.from("club_plans").select("*").order("price"),
+    supabase.from("club_subscriptions").select("*").eq("status", "ativa").order("next_due_on").throwOnError(),
+    supabase.from("club_plans").select("*").order("price").throwOnError(),
     fetchAll((a, b) => supabase.from("customers").select("id, name, phone").order("name").order("id").range(a, b)),
-    supabase.from("club_payments").select("amount, paid_on").gte("paid_on", `${month}-01`).lte("paid_on", today),
+    supabase.from("club_payments").select("amount, paid_on").gte("paid_on", `${month}-01`).lte("paid_on", today).throwOnError(),
     monthByBarber(supabase, month, tz),
-    supabase.from("users").select("id, full_name"),
+    supabase.from("users").select("id, full_name").throwOnError(),
   ]);
 
   const active = (subs ?? []) as ClubSubscription[];

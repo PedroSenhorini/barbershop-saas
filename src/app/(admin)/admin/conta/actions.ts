@@ -45,11 +45,12 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     if (!confirmsName(String(formData.get("confirm") ?? ""), barbershop.name)) {
       return { error: "Digite o nome da barbearia exatamente como aparece acima." };
     }
-    const { data: connection } = await admin
+    const { data: connection, error: connectionError } = await admin
       .from("whatsapp_connections")
       .select("instance_name")
       .eq("barbershop_id", barbershop.id)
       .maybeSingle();
+    if (connectionError) console.error("[conta] ler conexão do WhatsApp falhou:", connectionError.message);
 
     const { error } = await admin.rpc("delete_barbershop", { p_barbershop_id: barbershop.id });
     if (error) {

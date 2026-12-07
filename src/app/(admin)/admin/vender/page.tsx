@@ -18,17 +18,17 @@ export default async function SellPage() {
   const to = zonedDateTime(addDaysIso(today, 1), "00:00", tz).toISOString();
 
   const [{ data: products }, { data: customers }, { data: appts }, { data: staff }, { data: sales }] = await Promise.all([
-    supabase.from("products").select("id, name, sale_price, quantity").not("sale_price", "is", null).order("name"),
-    supabase.from("customers").select("id, name").order("name").limit(1000),
+    supabase.from("products").select("id, name, sale_price, quantity").not("sale_price", "is", null).order("name").throwOnError(),
+    supabase.from("customers").select("id, name").order("name").limit(1000).throwOnError(),
     supabase
       .from("appointments")
       .select("id, scheduled_at, customer_name, customer_id")
       .gte("scheduled_at", from)
       .lt("scheduled_at", to)
       .in("status", ["confirmado", "a_caminho", "em_andamento", "finalizado"])
-      .order("scheduled_at"),
-    supabase.from("users").select("id, full_name").eq("active", true).order("full_name"),
-    supabase.from("sales").select("*").gte("created_at", from).lt("created_at", to).order("created_at", { ascending: false }),
+      .order("scheduled_at").throwOnError(),
+    supabase.from("users").select("id, full_name").eq("active", true).order("full_name").throwOnError(),
+    supabase.from("sales").select("*").gte("created_at", from).lt("created_at", to).order("created_at", { ascending: false }).throwOnError(),
   ]);
 
   const names = new Map((staff ?? []).map((s) => [s.id, s.full_name]));

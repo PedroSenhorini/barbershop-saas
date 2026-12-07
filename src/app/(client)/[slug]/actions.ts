@@ -21,27 +21,34 @@ export async function getSlots(
 ): Promise<{ slots: Slot[] } | { error: string }> {
   if (!isValidDateIso(dateIso)) return { error: "Data inválida." };
 
-  const supabase = createAdminClient();
-  const [{ data: barbershop }, { data: service }] = await Promise.all([
-    supabase
-      .from("barbershops")
-      .select("id, timezone, weekly_hours, active")
-      .eq("id", barbershopId)
-      .single(),
-    supabase
-      .from("services")
-      .select("duration_minutes, barbershop_id, active")
-      .eq("id", serviceId)
-      .single(),
-  ]);
+  try {
+    const supabase = createAdminClient();
+    const [{ data: barbershop }, { data: service }] = await Promise.all([
+      supabase
+        .from("barbershops")
+        .select("id, timezone, weekly_hours, active")
+        .eq("id", barbershopId)
+        .maybeSingle()
+        .throwOnError(),
+      supabase
+        .from("services")
+        .select("duration_minutes, barbershop_id, active")
+        .eq("id", serviceId)
+        .maybeSingle()
+        .throwOnError(),
+    ]);
 
-  if (!barbershop || !service || service.barbershop_id !== barbershop.id || !service.active) {
-    return { error: "Serviço não encontrado." };
+    if (!barbershop || !service || service.barbershop_id !== barbershop.id || !service.active) {
+      return { error: "Serviço não encontrado." };
+    }
+    if (!barbershop.active) return { slots: [] };
+
+    const slots = await computeAvailability({ barbershop, service, barberId, dateIso });
+    return { slots };
+  } catch (err) {
+    console.error("[horarios] falha ao consultar o banco:", err);
+    return { error: "Não foi possível consultar a agenda agora. Tente de novo." };
   }
-  if (!barbershop.active) return { slots: [] };
-
-  const slots = await computeAvailability({ barbershop, service, barberId, dateIso });
-  return { slots };
 }
 
 const createAppointmentSchema = z.object({

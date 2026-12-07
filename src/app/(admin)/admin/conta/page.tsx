@@ -6,7 +6,7 @@ import { DeleteAccountForm } from "./delete-account-form";
 
 export default async function AccountPage() {
   const { supabase, profile, barbershop } = await requireStaff();
-  const { data: owners } = await supabase.from("users").select("id").eq("role", "owner").eq("active", true);
+  const { data: owners } = await supabase.from("users").select("id").eq("role", "owner").eq("active", true).throwOnError();
   const otherOwners = (owners ?? []).filter((o) => o.id !== profile.id).length;
   const wholeShop = deletionScope(profile.role, otherOwners) === "barbearia";
 

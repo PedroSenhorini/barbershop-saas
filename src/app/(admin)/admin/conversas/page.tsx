@@ -23,8 +23,8 @@ export default async function ConversationsPage() {
       .from("whatsapp_conversations")
       .select("*")
       .order("last_message_at", { ascending: false })
-      .limit(100),
-    supabase.from("whatsapp_connections").select("status, agent_enabled").maybeSingle(),
+      .limit(100).throwOnError(),
+    supabase.from("whatsapp_connections").select("status, agent_enabled").maybeSingle().throwOnError(),
   ]);
   const list = (conversations ?? []) as WhatsAppConversation[];
 
@@ -35,7 +35,7 @@ export default async function ConversationsPage() {
         .select("conversation_id, body, author, created_at")
         .in("conversation_id", list.map((c) => c.id))
         .order("created_at", { ascending: false })
-        .limit(400)
+        .limit(400).throwOnError()
     : { data: [] };
   const last = new Map<string, Pick<WhatsAppMessage, "body" | "author" | "created_at">>();
   for (const m of messages ?? []) if (!last.has(m.conversation_id)) last.set(m.conversation_id, m);
