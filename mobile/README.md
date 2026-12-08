@@ -13,7 +13,8 @@ export CAP_SERVER_URL=https://SEU-DOMINIO   # PowerShell: $env:CAP_SERVER_URL="h
 npx cap sync
 ```
 
-O endereço fica gravado no app no `cap sync`. **Rode o `sync` de novo antes de cada build.**
+O endereço fica gravado no app no `cap sync`. **Rode o `sync` de novo antes de cada build.** Um `sync` com `http` libera conexão sem
+criptografia em `android/app/src/main/`: não faça commit disso.
 
 ## Android
 
