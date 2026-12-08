@@ -33,8 +33,6 @@ export default async function AgendaPage({
       supabase
         .from("services")
         .select("id, name, duration_minutes, price")
-        // A RLS deixa ler serviços ativos de qualquer barbearia (a página
-        // pública precisa): aqui filtramos a da equipe logada.
         .eq("barbershop_id", barbershop.id)
         .eq("active", true)
         .order("price").throwOnError(),

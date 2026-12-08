@@ -8,7 +8,6 @@ export default async function ServicesPage() {
   const { data: services } = await supabase
     .from("services")
     .select("*")
-    // Sem este filtro, a RLS (serviço ativo é público) traria os de todas as barbearias.
     .eq("barbershop_id", barbershop.id)
     .order("active", { ascending: false })
     .order("price").throwOnError();

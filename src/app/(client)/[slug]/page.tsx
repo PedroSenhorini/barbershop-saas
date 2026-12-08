@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Script from "next/script";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getBookableBarbers } from "@/lib/availability";
 import { normalizeSource } from "@/lib/labels";
 import { loadPublicBarbershop } from "@/lib/public-barbershop";
@@ -44,11 +44,11 @@ export default async function BookingPage({
   const barbershop = await loadPublicBarbershop(slug);
   if (!barbershop) notFound();
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const [{ data: services }, barbers] = await Promise.all([
     supabase
       .from("services")
-      .select("*")
+      .select("id, barbershop_id, name, description, price, duration_minutes, active, created_at")
       .eq("barbershop_id", barbershop.id)
       .eq("active", true)
       .order("price").throwOnError(),

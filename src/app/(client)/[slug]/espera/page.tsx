@@ -6,13 +6,13 @@ import { fieldClass } from "@/components/page-ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PERIOD_LABEL } from "@/lib/labels";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { loadPublicBarbershop } from "@/lib/public-barbershop";
 import { todayIso } from "@/lib/time";
 import { joinWaitlist } from "../public-actions";
 
 async function load(slug: string) {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const shop = await loadPublicBarbershop(slug);
   if (!shop) return null;
   const { data: services } = await supabase
