@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { AlertTriangle, Clock, LogOut, Scissors } from "lucide-react";
+import { AlertTriangle, Clock, LogOut, Scissors, ShieldCheck } from "lucide-react";
 import { ThemeToggleButton } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { trialDaysLeft, trialNotice } from "@/lib/plan";
+import { superadminEmails } from "@/lib/superadmin";
 import { signOut } from "./actions";
 import { BottomNav, SideNav } from "./admin-nav";
 
@@ -12,7 +13,11 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { profile, barbershop } = await requireStaff();
+  const { profile, barbershop, supabase } = await requireStaff();
+  // Atalho do painel de assinaturas, só para os e-mails em SUPERADMIN_EMAILS.
+  const { data: auth } = await supabase.auth.getClaims();
+  const email = auth?.claims.email?.toLowerCase();
+  const isSuperadmin = !!email && superadminEmails().includes(email);
   const isOwner = profile.role === "owner";
   // Aviso de teste só para o dono, e só na última semana (antes disso, só na tela Plano).
   const daysLeft = trialDaysLeft(barbershop);
@@ -28,6 +33,15 @@ export default async function AdminLayout({
         </div>
         <SideNav isOwner={isOwner} />
         <div className="border-t pt-3">
+          {isSuperadmin && (
+            <Link
+              href="/superadmin"
+              className="mb-2 flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-primary hover:bg-muted"
+            >
+              <ShieldCheck className="size-4" />
+              Assinaturas
+            </Link>
+          )}
           <p className="truncate px-2 text-sm font-medium">{profile.full_name}</p>
           <p className="px-2 text-xs text-muted-foreground">
             {isOwner ? "Dono" : "Barbeiro"}
@@ -52,6 +66,11 @@ export default async function AdminLayout({
             <span className="truncate font-semibold">{barbershop.name}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            {isSuperadmin && (
+              <Link href="/superadmin" aria-label="Assinaturas" className="p-2 text-primary">
+                <ShieldCheck className="size-5" />
+              </Link>
+            )}
             <ThemeToggleButton />
             <form action={signOut}>
               <Button type="submit" variant="ghost" size="sm" className="gap-1.5 text-muted-foreground">

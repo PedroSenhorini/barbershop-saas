@@ -1530,3 +1530,24 @@ create policy "Dono gerencia pagamentos do clube"
   on public.club_payments for all
   using (barbershop_id = public.current_barbershop_id() and public.is_owner())
   with check (barbershop_id = public.current_barbershop_id() and public.is_owner());
+
+-- ============================================================================
+-- Assinatura do sistema: vencimento e histórico de pagamentos (cobrança manual).
+-- `paid_until` fica fora do grant de update do dono (só a service role muda),
+-- igual a plan/active. Quem já era 'ativo' continua sem vencimento (null).
+-- ============================================================================
+alter table public.barbershops add column if not exists paid_until timestamptz;
+
+create table if not exists public.system_payments (
+  id uuid primary key default gen_random_uuid(),
+  barbershop_id uuid not null references public.barbershops (id) on delete cascade,
+  plan text not null,
+  amount numeric(10, 2) check (amount is null or amount >= 0),
+  paid_at timestamptz not null default now(),
+  period_until timestamptz not null,
+  note text check (note is null or length(note) <= 200)
+);
+create index if not exists system_payments_shop_idx
+  on public.system_payments (barbershop_id, paid_at desc);
+-- RLS ligada e sem policy: nem o dono nem a anon key enxergam; só a service role.
+alter table public.system_payments enable row level security;

@@ -30,7 +30,8 @@ export async function updateSession(request: NextRequest) {
   const { data: auth } = await supabase.auth.getClaims();
   const user = auth?.claims.sub;
 
-  const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
+  const isAdminRoute =
+    request.nextUrl.pathname.startsWith("/admin") || request.nextUrl.pathname.startsWith("/superadmin");
   const isAuthRoute = ["/login", "/cadastro"].includes(request.nextUrl.pathname);
 
   if (isAdminRoute && !user) {

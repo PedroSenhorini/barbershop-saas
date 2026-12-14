@@ -88,6 +88,8 @@ export type Barbershop = {
   instagram: string | null;
   plan: "teste" | "ativo" | "individual" | "duo" | "time" | "premium";
   trial_ends_at: string | null;
+  /** Fim do período pago; null = sem vencimento (legado ou ainda em teste). */
+  paid_until: string | null;
   referral_code: string;
   referred_by: string | null;
   created_at: string;
@@ -371,6 +373,17 @@ type Table<Row, Required extends keyof Row> = {
   Relationships: [];
 };
 
+/** Pagamento do sistema (assinatura da barbearia); só a service role lê e grava. */
+export type SystemPayment = {
+  id: string;
+  barbershop_id: string;
+  plan: Barbershop["plan"];
+  amount: number | null;
+  paid_at: string;
+  period_until: string;
+  note: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -378,6 +391,12 @@ export type Database = {
         Row: Barbershop;
         Insert: Partial<Barbershop> & Pick<Barbershop, "name" | "slug">;
         Update: Partial<Barbershop>;
+        Relationships: [];
+      };
+      system_payments: {
+        Row: SystemPayment;
+        Insert: Partial<SystemPayment> & Pick<SystemPayment, "barbershop_id" | "plan" | "period_until">;
+        Update: Partial<SystemPayment>;
         Relationships: [];
       };
       users: {
