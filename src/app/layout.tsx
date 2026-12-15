@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  // Base das URLs absolutas da prévia (og:image). Sem a env, na Vercel o Next
-  // usa o domínio de produção do projeto.
-  metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
+  // Base das URLs absolutas (og:image e canonical). Ao trocar de domínio,
+  // defina NEXT_PUBLIC_SITE_URL; sem ela, vale o endereço de produção atual.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://barbershop-saas-jwmw.vercel.app"),
   title: "Agenda online para barbearia, com confirmação no WhatsApp",
   alternates: { canonical: "./" },
   description:
