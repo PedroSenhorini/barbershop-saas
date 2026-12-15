@@ -17,7 +17,8 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const barbershop = await loadPublicBarbershop((await params).slug);
+  const { slug } = await params;
+  const barbershop = await loadPublicBarbershop(slug);
   if (!barbershop) return {};
   const title = `Agende seu horário — ${barbershop.name}`;
   const description = `Agende seu horário na ${barbershop.name} pelo celular, em menos de 1 minuto.`;
@@ -25,6 +26,9 @@ export async function generateMetadata({
   return {
     title,
     description,
+    // As páginas das barbearias (inclusive as de demonstração para prospecção)
+    // não vão para o Google; só o modelo do produto é indexável.
+    robots: slug === "demo-barbearia" ? undefined : { index: false, follow: false },
     openGraph: { title, description, type: "website", locale: "pt_BR", siteName: barbershop.name },
     twitter: { card: "summary_large_image", title, description },
   };

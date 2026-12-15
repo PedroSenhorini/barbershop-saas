@@ -18,7 +18,8 @@ export const metadata: Metadata = {
   // Base das URLs absolutas da prévia (og:image). Sem a env, na Vercel o Next
   // usa o domínio de produção do projeto.
   metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
-  title: "Barbearia — Agenda online",
+  title: "Agenda online para barbearia, com confirmação no WhatsApp",
+  alternates: { canonical: "./" },
   description:
     "Seus clientes agendam sozinhos pelo link, você confirma pelo WhatsApp com um toque.",
   appleWebApp: {

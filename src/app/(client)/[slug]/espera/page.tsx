@@ -26,7 +26,7 @@ async function load(slug: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const data = await load((await params).slug);
-  return data ? { title: `Lista de espera — ${data.shop.name}` } : {};
+  return data ? { title: `Lista de espera — ${data.shop.name}`, robots: { index: false, follow: false } } : {};
 }
 
 export default async function WaitlistPublicPage({ params }: { params: Promise<{ slug: string }> }) {

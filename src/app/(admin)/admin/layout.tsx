@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, Clock, LogOut, Scissors, ShieldCheck } from "lucide-react";
 import { ThemeToggleButton } from "@/components/theme-toggle";
@@ -7,6 +8,9 @@ import { trialDaysLeft, trialNotice } from "@/lib/plan";
 import { superadminEmails } from "@/lib/superadmin";
 import { signOut } from "./actions";
 import { BottomNav, SideNav } from "./admin-nav";
+
+// Painel interno: nunca deve aparecer no Google.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AdminLayout({
   children,

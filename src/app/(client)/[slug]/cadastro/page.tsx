@@ -12,7 +12,7 @@ const load = loadPublicBarbershop;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const shop = await load((await params).slug);
-  return shop ? { title: `Cadastro — ${shop.name}` } : {};
+  return shop ? { title: `Cadastro — ${shop.name}`, robots: { index: false, follow: false } } : {};
 }
 
 /**
