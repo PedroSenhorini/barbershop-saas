@@ -99,7 +99,9 @@ Branch: `main` (nada commitado, a pedido). Última sessão: 30/11/2026.
    16/12** com a Evolution v2.3.8 local (contrato, webhook com `headers`, fluxo do agente com modelo
    simulado e cron; ver "Já validado" no guia). **Falta só o que depende de você:** ler o QR com um
    número real, a IA real (`AI_GATEWAY_API_KEY`) e uma mensagem de texto de verdade do WhatsApp.
-3. Decidir o cron no plano Hobby (1x/dia no `vercel.json` ou agendador externo de hora em hora).
+3. ~~Decidir o cron no plano Hobby~~ **Decidido em 16/12: manter 1x/dia** (`0 13 * * *`, 10h em
+   Brasília). Reavaliar só se houver reclamação; o plano B é um agendador externo de hora em hora
+   chamando a mesma rota com o `CRON_SECRET` (ver `docs/whatsapp-agente.md`).
 4. Atualizar a planilha (aba Roadmap).
 
 Fora do escopo por decisão: gateway de pagamento (cobrança manual), multiunidade. O WhatsApp

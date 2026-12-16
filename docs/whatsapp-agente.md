@@ -85,6 +85,11 @@ Limites de uma execução por dia:
 - quem marcar depois do envio, para o dia seguinte, não recebe lembrete;
 - com 8 s entre mensagens e o limite de tempo da função, saem cerca de 20 por barbearia por dia.
 
+**Decisão (16/12/2026): manter 1 execução por dia** no plano Hobby. Só vale mudar se aparecer
+reclamação concreta (lembrete cedo demais, ou cliente que marcou depois das 10h e ficou sem aviso).
+Nesse caso, o caminho é o agendador externo abaixo, sem custo e sem mexer no código; o plano Pro da
+Vercel (cron de hora em hora) só se compensar por outros motivos.
+
 Se precisar de mais, chame a mesma rota de hora em hora por um agendador externo (ex.: Railway
 Cron), com o header `Authorization: Bearer <CRON_SECRET>`. Ninguém recebe duas vezes.
 
