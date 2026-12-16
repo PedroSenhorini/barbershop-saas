@@ -119,6 +119,60 @@ Se nada acontecer:
 - `instância desconhecida`: a instância na Evolution não tem o nome igual ao id da barbearia.
 - Logs da Evolution: erros de envio ou de sessão.
 
+## Repetir a validação: `npm run test:whatsapp`
+
+Comando que refaz a validação abaixo sempre que o agente ou a versão da Evolution mudar. Ele:
+
+1. confere os pré-requisitos (Docker rodando, portas 8080, 8081 e 3100 livres, chaves do Supabase);
+2. faz o build do app e sobe uma Evolution v2.3.8 descartável em Docker (com Postgres e Redis), com
+   segredos aleatórios gerados na hora (nada é impresso nem gravado no projeto);
+3. roda as três camadas: **contrato** com a Evolution real, **fluxo do agente** (Supabase real, IA com
+   roteiro, sem custo) e **app real por HTTP** (webhook, conexão e cron);
+4. **sempre** apaga os dados de teste e derruba containers, volumes e processos, mesmo se algo falhar
+   ou se você apertar Ctrl+C. No fim imprime um resumo e sai com código diferente de zero se algo falhou.
+
+**Antes de rodar:** defina `E2E_SHOP_SLUG=slug-da-barbearia-de-teste` (no `.env.local` ou na frente do
+comando). Use uma conta de TESTE, nunca a de um cliente: o teste grava conversas e agendamentos nela e
+apaga no fim. Se a barbearia já tiver uma conexão de WhatsApp, o comando recusa e não mexe nela.
+
+| Comando | O que faz |
+|---|---|
+| `npm run test:whatsapp` | Tudo (a primeira vez baixa ~1 GB de imagens e leva uns minutos). |
+| `npm run test:whatsapp -- --skip-build` | Reaproveita o `.next` atual. |
+| `npm run test:whatsapp -- --only=contract` | Só uma camada: `contract`, `pipeline` ou `http`. |
+| `npm run test:whatsapp -- --cleanup` | Apaga restos de uma execução interrompida (queda de energia, janela fechada) e sai. |
+
+Fica **fora** do `npm test` e do CI de propósito: exige Docker e escreve no Supabase da conta de teste.
+Os scripts estão em `scripts/whatsapp-e2e/`.
+
+## Já validado (16/12/2026, Evolution v2.3.8)
+
+Rodado com a Evolution `evoapicloud/evolution-api:v2.3.8` em Docker local (com Postgres e Redis),
+o app em produção local (`next start`) e o Supabase real, na conta de teste:
+
+- **Contrato com a Evolution real:** criar instância com o webhook, ler o webhook de volta, gerar o
+  QR em base64, consultar o estado, reapontar o webhook e apagar a instância funcionam como o
+  código espera. A Evolution **envia o header `x-webhook-secret`** nas três chamadas que fez
+  (`connection.update`, `qrcode.updated`), então o 401 só acontece se o segredo estiver diferente.
+- **Evolution real → app:** o QR gerado pela Evolution disparou o webhook de verdade e o app mudou
+  o status para "aguardando QR" no banco.
+- **App (HTTP):** segredo errado ou ausente → 401; resposta em ~15 ms; sem chave de IA, manda "Já vou
+  te responder" e passa para a equipe; mensagem repetida é ignorada; grupo e instância desconhecida
+  são ignorados; eventos de conexão atualizam status e número; o cron envia o lembrete uma vez só.
+- **Agente (modelo com roteiro, sem custo):** serviços reais, agendar (entra como solicitado, origem
+  whatsapp), meus agendamentos, cancelar, remarcar bloqueado para outro telefone, horário no passado
+  recusado, chamar equipe, rajada vira uma resposta, 3 s entre respostas, limite diário, falha da
+  IA, áudio e contato `@lid` (responde no mesmo JID e pede o número).
+
+**Ainda NÃO validado** (precisa de você): a leitura do QR com um número real, receber e enviar
+mensagem de verdade, a IA real (`AI_GATEWAY_API_KEY` e `AI_MODEL`) e o formato real de uma
+mensagem de texto vinda do WhatsApp (os payloads de mensagem dos testes seguem o formato da
+documentação da Evolution; os de conexão e QR são reais).
+
+**Comportamentos da Evolution v2.3.8 que o app já trata:** enviar para instância desconectada
+devolve 500 na hora; enviar durante a reconexão (`connecting`) fica pendurado até o tempo limite
+do app (15 s); `logout` devolve 400 se nunca conectou e 500 durante a reconexão.
+
 ## Regras do agente (resumo)
 
 - Responde só sobre a barbearia, em português, curto; nunca inventa preço, serviço ou horário.

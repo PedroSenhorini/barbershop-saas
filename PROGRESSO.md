@@ -95,8 +95,10 @@ Branch: `main` (nada commitado, a pedido). Última sessão: 30/11/2026.
    agenda, vender, financeiro, clube, relatórios, desempenho, cadastros, plano, página pública,
    Ajustes → WhatsApp e Conversas.
 2. Subir a Evolution (docs/whatsapp-agente.md), configurar as envs, conectar um número de teste e
-   conversar de outro celular: agendar, remarcar, cancelar, áudio, pedir pessoa. Confirmar que a
-   versão da Evolution envia os `headers` do webhook (senão o app recebe 401).
+   conversar de outro celular: agendar, remarcar, cancelar, áudio, pedir pessoa. **Já validado em
+   16/12** com a Evolution v2.3.8 local (contrato, webhook com `headers`, fluxo do agente com modelo
+   simulado e cron; ver "Já validado" no guia). **Falta só o que depende de você:** ler o QR com um
+   número real, a IA real (`AI_GATEWAY_API_KEY`) e uma mensagem de texto de verdade do WhatsApp.
 3. Decidir o cron no plano Hobby (1x/dia no `vercel.json` ou agendador externo de hora em hora).
 4. Atualizar a planilha (aba Roadmap).
 

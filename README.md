@@ -51,6 +51,7 @@ nada.
 | `npm run build` | Build de produção. |
 | `npm run lint` | ESLint. |
 | `npm test` | Testes com Vitest (uma execução, sem modo watch). |
+| `npm run test:whatsapp` | Validação ponta a ponta do agente de WhatsApp (Evolution em Docker + Supabase de teste). Fora do CI; veja `docs/whatsapp-agente.md`. |
 
 ## Como funciona para o barbeiro
 

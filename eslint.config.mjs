@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     ".agents/**",
     ".aider-desk/**",
     ".claude/**",
+    // Scripts de desenvolvimento do teste ponta a ponta do WhatsApp (fora do app).
+    "scripts/whatsapp-e2e/**",
   ]),
 ]);
 
