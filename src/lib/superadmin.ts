@@ -19,6 +19,7 @@ export async function requireSuperadmin() {
   const { data } = await supabase.auth.getUser();
   const email = data.user?.email?.toLowerCase();
   if (!email) redirect("/login");
-  if (!superadminEmails().includes(email)) notFound();
+  // E-mail não confirmado nunca vale como dono do sistema, mesmo que esteja na lista.
+  if (!data.user?.email_confirmed_at || !superadminEmails().includes(email)) notFound();
   return { email };
 }

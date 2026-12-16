@@ -6,9 +6,11 @@ import { Loader2, Scissors } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ResendConfirmation } from "@/components/resend-confirmation";
 import { signIn } from "./actions";
 
-export default function LoginPage() {
+/** `confirmed`: a pessoa acabou de clicar no link de confirmação do e-mail (/login?confirmado=1). */
+export function LoginForm({ confirmed }: { confirmed: boolean }) {
   const [state, formAction, isPending] = useActionState(signIn, {
     error: null,
   });
@@ -21,6 +23,11 @@ export default function LoginPage() {
             <Scissors className="size-6" />
           </div>
           <h1 className="text-2xl font-semibold">Entrar no painel</h1>
+          {confirmed && (
+            <p role="status" className="text-sm text-muted-foreground">
+              E-mail confirmado. Entre com o e-mail e a senha que você criou.
+            </p>
+          )}
         </div>
 
         <form action={formAction} className="space-y-4 rounded-xl border bg-card p-5">
@@ -40,6 +47,8 @@ export default function LoginPage() {
             {isPending ? <Loader2 className="size-5 animate-spin" /> : "Entrar"}
           </Button>
         </form>
+
+        {state.unconfirmedEmail && <ResendConfirmation email={state.unconfirmedEmail} />}
 
         <p className="text-center text-sm text-muted-foreground">
           Ainda não tem conta?{" "}

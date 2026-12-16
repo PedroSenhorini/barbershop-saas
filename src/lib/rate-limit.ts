@@ -24,6 +24,7 @@ export const RATE_LIMITS = {
   cadastroCliente: { scope: "cadastro-cliente", max: 8, windowSeconds: 10 * 60 },
   cadastroBarbearia: { scope: "cadastro-barbearia", max: 5, windowSeconds: 60 * 60 },
   esqueciSenha: { scope: "esqueci-senha", max: 5, windowSeconds: 60 * 60 },
+  reenviarConfirmacao: { scope: "reenviar-confirmacao", max: 5, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export const RATE_LIMIT_MESSAGE = "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.";

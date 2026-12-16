@@ -2,11 +2,12 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Loader2, Scissors } from "lucide-react";
+import { Loader2, MailCheck, Scissors } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Honeypot, Turnstile } from "@/components/anti-spam";
+import { ResendConfirmation } from "@/components/resend-confirmation";
 import { maskPhone } from "@/lib/format";
 import { signUp } from "./actions";
 
@@ -14,6 +15,34 @@ import { signUp } from "./actions";
 export function SignUpForm({ referralCode, referrerName }: { referralCode: string | null; referrerName: string | null }) {
   const [state, formAction, isPending] = useActionState(signUp, { error: null });
   const [phone, setPhone] = useState("");
+
+  if (state.pendingEmail) {
+    return (
+      <div className="flex min-h-dvh items-start justify-center bg-muted/30 px-4 py-10 sm:items-center">
+        <div className="w-full max-w-sm space-y-6">
+          <div className="space-y-2 text-center">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <MailCheck className="size-6" />
+            </div>
+            <h1 className="text-2xl font-semibold">Confirme seu e-mail</h1>
+            <p className="text-sm text-muted-foreground">
+              {state.emailSent
+                ? `Enviamos um link para ${state.pendingEmail}. Toque nele para ativar a conta e depois entre com a sua senha.`
+                : `Sua conta foi criada, mas não conseguimos enviar o e-mail para ${state.pendingEmail} agora. Toque em reenviar.`}
+            </p>
+            <p className="text-xs text-muted-foreground">Não chegou? Olhe a caixa de spam.</p>
+          </div>
+          <ResendConfirmation email={state.pendingEmail} />
+          <p className="text-center text-sm text-muted-foreground">
+            Já confirmou?{" "}
+            <Link href="/login" className="inline-flex min-h-11 items-center px-1 font-medium text-primary hover:underline md:min-h-0">
+              Entrar
+            </Link>
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-dvh items-start justify-center bg-muted/30 px-4 py-10 sm:items-center">

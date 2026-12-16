@@ -1,9 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { getSiteUrl } from "@/lib/site-url";
 import { DEFAULT_WEEKLY_HOURS } from "@/lib/hours";
 import { onlyDigits, slugify } from "@/lib/format";
 import { normalizeReferralCode } from "@/lib/referral";
@@ -36,7 +37,43 @@ export type SignUpState = {
   values?: Record<string, string>;
   // Muda a cada tentativa com erro: remonta o Turnstile, cujo token vale uma vez.
   attempt?: number;
+  // Conta criada, mas só entra depois de confirmar o e-mail (link enviado).
+  pendingEmail?: string;
+  // false: o envio falhou na hora; a tela oferece "Reenviar".
+  emailSent?: boolean;
 };
+
+/**
+ * Envia (ou reenvia) o link de confirmação do e-mail. Fluxo "implicit" pelo
+ * mesmo motivo da recuperação de senha: o link abre no app de e-mail, que
+ * costuma ser outro navegador. A confirmação só ativa a conta; a pessoa volta
+ * ao /login e entra com a senha.
+ */
+async function sendConfirmationEmail(email: string) {
+  const supabase = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { flowType: "implicit", autoRefreshToken: false, persistSession: false } },
+  );
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${await getSiteUrl()}/login?confirmado=1` },
+  });
+  if (error) console.error("[cadastro] envio da confirmação falhou:", error.message);
+  return !error;
+}
+
+export type ResendState = { ok: boolean; message: string };
+
+/** "Reenviar e-mail de confirmação". Mesma resposta com ou sem conta, para não revelar quem tem cadastro. */
+export async function resendConfirmation(rawEmail: string): Promise<ResendState> {
+  const email = z.string().trim().toLowerCase().email().safeParse(rawEmail);
+  if (!email.success) return { ok: false, message: "E-mail inválido." };
+  if (!(await allowRequest(RATE_LIMITS.reenviarConfirmacao))) return { ok: false, message: RATE_LIMIT_MESSAGE };
+  await sendConfirmationEmail(email.data);
+  return { ok: true, message: "Se esse e-mail tem cadastro pendente, o link chega em instantes. Olhe também o spam." };
+}
 
 async function uniqueSlug(name: string) {
   const admin = createAdminClient();
@@ -88,12 +125,13 @@ export async function signUp(
 
   const admin = createAdminClient();
 
-  // Conta já confirmada: o dono entra direto no painel, sem depender de abrir
-  // e-mail de confirmação (maior causa de desistência no cadastro).
+  // Conta criada SEM e-mail confirmado: o login só funciona depois do clique no
+  // link enviado ao final. Sem isso qualquer um cadastraria o e-mail de outra pessoa
+  // (inclusive o do superadmin).
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email: input.email,
     password: input.password,
-    email_confirm: true,
+    email_confirm: false,
   });
   if (createError || !created.user) {
     console.error("[cadastro] createUser falhou:", createError);
@@ -147,11 +185,6 @@ export async function signUp(
     .from("services")
     .insert(STARTER_SERVICES.map((s) => ({ ...s, barbershop_id: barbershop.id })));
 
-  const supabase = await createClient();
-  await supabase.auth.signInWithPassword({
-    email: input.email,
-    password: input.password,
-  });
-
-  redirect("/admin?bemvindo=1");
+  const emailSent = await sendConfirmationEmail(input.email);
+  return { error: null, pendingEmail: input.email, emailSent };
 }
