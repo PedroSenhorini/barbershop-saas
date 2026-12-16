@@ -14,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     orientation: "portrait",
     // Cor da tela de abertura (tema claro).
-    background_color: "#ffffff",
-    theme_color: "#ffffff",
+    background_color: "#f6f8f5",
+    theme_color: "#f6f8f5",
     lang: "pt-BR",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

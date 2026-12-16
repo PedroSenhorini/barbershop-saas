@@ -27,7 +27,7 @@ export function OgCard({
         flexDirection: "column",
         justifyContent: "space-between",
         padding: "72px 80px",
-        background: "#171717",
+        background: "#15603a",
         color: "#ffffff",
       }}
     >
@@ -75,7 +75,7 @@ export function OgCard({
             display: "flex",
             alignItems: "center",
             background: "#ffffff",
-            color: "#171717",
+            color: "#15603a",
             borderRadius: 999,
             padding: "18px 36px",
             fontSize: 34,

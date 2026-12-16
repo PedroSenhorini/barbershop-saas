@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 
 /** Cor da barra do navegador/celular em cada tema (igual ao --background). */
-const BAR_COLOR = { light: "#ffffff", dark: "#0a0a0a" } as const;
+const BAR_COLOR = { light: "#f6f8f5", dark: "#0b1220" } as const;
 
 /**
  * Mantém a cor da barra do celular igual ao tema escolhido no app, mesmo

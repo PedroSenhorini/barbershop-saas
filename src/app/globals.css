@@ -49,72 +49,77 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* Direção "Verde profundo": fundo levemente esverdeado, cards brancos e
+     verde como única cor de marca. Cinzas ganham um toque de verde. */
+  --background: #f6f8f5;
+  --foreground: #0f1f17;
+  --card: #ffffff;
+  --card-foreground: #0f1f17;
+  --popover: #ffffff;
+  --popover-foreground: #0f1f17;
+  --primary: #15603a;
+  --primary-foreground: #ffffff;
+  --secondary: #e6efe8;
+  --secondary-foreground: #0f1f17;
+  --muted: #edf2ee;
+  --muted-foreground: #566a5e;
+  --accent: #e1eee5;
+  --accent-foreground: #0f1f17;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --border: #dbe4dd;
+  --input: #dbe4dd;
+  --ring: #15603a;
+  --chart-1: #8fd0aa;
+  --chart-2: #3f9e6a;
+  --chart-3: #15603a;
+  --chart-4: #0f4a2d;
+  --chart-5: #0a3320;
+  --radius: 0.75rem;
+  --sidebar: #f1f5f2;
+  --sidebar-foreground: #0f1f17;
+  --sidebar-primary: #15603a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e1eee5;
+  --sidebar-accent-foreground: #0f1f17;
+  --sidebar-border: #dbe4dd;
+  --sidebar-ring: #15603a;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* Superfícies azul-ardósia (fundo mais frio e limpo que um preto
+     esverdeado); o verde da marca segue como único destaque, clareado
+     para manter contraste em botões, links e ícones. */
+  --background: #0b1220;
+  --foreground: #e6edf7;
+  --card: #111a2c;
+  --card-foreground: #e6edf7;
+  --popover: #111a2c;
+  --popover-foreground: #e6edf7;
+  --primary: #3dbb78;
+  --primary-foreground: #06130b;
+  --secondary: #18243d;
+  --secondary-foreground: #e6edf7;
+  --muted: #16213a;
+  --muted-foreground: #8fa0bb;
+  --accent: #1b2a47;
+  --accent-foreground: #e6edf7;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --border: rgba(160, 190, 255, 0.12);
+  --input: rgba(160, 190, 255, 0.16);
+  --ring: #3dbb78;
+  --chart-1: #8fd0aa;
+  --chart-2: #3dbb78;
+  --chart-3: #2a8a56;
+  --chart-4: #1c6b41;
+  --chart-5: #134a2d;
+  --sidebar: #0e172a;
+  --sidebar-foreground: #e6edf7;
+  --sidebar-primary: #3dbb78;
+  --sidebar-primary-foreground: #06130b;
+  --sidebar-accent: #1b2a47;
+  --sidebar-accent-foreground: #e6edf7;
+  --sidebar-border: rgba(160, 190, 255, 0.12);
+  --sidebar-ring: #3dbb78;
 }
 
 @layer base {
