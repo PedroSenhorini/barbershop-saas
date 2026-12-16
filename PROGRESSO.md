@@ -128,11 +128,18 @@ Branch: `main` (nada commitado, a pedido). Última sessão: 16/12/2026.
    Brasília). Reavaliar só se houver reclamação; o plano B é um agendador externo de hora em hora
    chamando a mesma rota com o `CRON_SECRET` (ver `docs/whatsapp-agente.md`).
 4. Atualizar a planilha (aba Roadmap).
-5. **Criar o `CRON_SECRET` no projeto `talco` da Vercel** (Settings → Environment Variables, valor
-   aleatório longo). Sem ele os crons de lembrete e de assinatura retornam 401.
+5. ~~Criar o `CRON_SECRET` no projeto `talco` da Vercel~~ **Feito em 16/12.** Falta só conferir no log
+   da Vercel (Logs → `/api/cron/lembretes`) que o cron das 10h respondeu 200.
 6. Corrigir o nome da variável do webhook: a Vercel tem `WHATSAPP_WEBHOOK_SECRET`, o código lê
    `EVOLUTION_WEBHOOK_SECRET` (só importa ao ligar o WhatsApp automático).
-7. Consultar o INPI para "Talco" e conferir os termos da Vercel Hobby para uso comercial.
+7. Consultar o INPI para "Talco" (classes 9, 35 e 42; a busca do INPI exige cadastro, não dá para
+   automatizar).
+8. **Hospedagem antes de cobrar o primeiro cliente.** Os Termos da Vercel (seção 4, Hobby Plan) dizem:
+   "You shall only use the Services under a Hobby plan for your personal or non-commercial use", e
+   que a Vercel pode desativar projetos do plano Hobby com ou sem aviso. Cobrar de barbearias é uso
+   comercial. Até o primeiro cliente pagante, o Hobby serve para demonstração e teste; ao cobrar,
+   migrar para o Vercel Pro (pago) ou para outra hospedagem que permita uso comercial no plano
+   grátis (a verificar os termos de cada uma e a compatibilidade com o Next 16).
 
 Fora do escopo por decisão: gateway de pagamento (cobrança manual), multiunidade. O WhatsApp
 automático saiu desta lista: agora existe como agente opcional (conexão não oficial); o `wa.me`
