@@ -99,8 +99,16 @@ export async function disconnectWhatsApp(): Promise<WhatsAppState | { error: str
   const connection = await getConnection(ctx.barbershop.id);
   if (connection && evolutionConfigured()) {
     const res = await logout(connection.instance_name);
-    // 404/400: já estava desconectada na Evolution; segue limpando aqui.
-    if (!res.ok && res.status !== 404 && res.status !== 400) return { error: res.error };
+    if (!res.ok) {
+      // A Evolution recusa o logout de instância que não está conectada: 400
+      // (nunca conectou) ou até 500 (no meio da reconexão). Em vez de tratar
+      // cada código, confere o estado real: se não está aberta, já está
+      // desconectada e só falta limpar aqui. Se ainda está aberta, o erro é de verdade.
+      const state = await connectionState(connection.instance_name);
+      const stillOpen = state.ok && state.data === "open";
+      const unreachable = !state.ok && res.status === undefined;
+      if (stillOpen || unreachable) return { error: res.error };
+    }
   }
   await updateConnection(ctx.barbershop.id, { status: "desconectado", phone: null, connected_at: null });
   revalidatePath("/admin/ajustes");
