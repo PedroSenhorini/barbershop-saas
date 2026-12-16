@@ -110,7 +110,7 @@ export default function LandingPage() {
       <header className="flex items-center justify-between px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-8">
         <div className="flex items-center gap-2">
           <Scissors className="size-5 text-primary" />
-          <span className="font-semibold">Barbearia</span>
+          <span className="font-semibold">Talco</span>
         </div>
         <Link href="/login" className={buttonVariants({ variant: "ghost" })}>
           Entrar

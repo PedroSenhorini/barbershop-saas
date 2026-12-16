@@ -6,8 +6,8 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Barbearia — Agenda online",
-    short_name: "Barbearia",
+    name: "Talco — Agenda online",
+    short_name: "Talco",
     description: "Agenda da barbearia: confirme clientes pelo WhatsApp com um toque.",
     start_url: "/admin",
     scope: "/",

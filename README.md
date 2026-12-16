@@ -1,4 +1,4 @@
-# Barbearia — Agenda online para barbearias
+# Talco — Agenda online para barbearias
 
 <!-- LINK DA DEMO -->
 
@@ -115,7 +115,7 @@ Em `mobile/`, uma casca Capacitor do site publicado. Como compilar e publicar: [
   `delete_barbershop` do `schema.sql`); os demais apagam só o próprio acesso.
 - **Política de privacidade** em `/privacidade`. Preencha os dados da empresa no arquivo da página.
 
-## Cobrança (manual)
+## Cobrança (manual)
 
 Cada barbearia tem a coluna `barbershops.active`. Para suspender quem não
 pagou, desligue `active` no Table Editor do Supabase: a página pública para

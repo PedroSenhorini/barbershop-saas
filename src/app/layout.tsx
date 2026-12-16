@@ -17,14 +17,14 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   // Base das URLs absolutas (og:image e canonical). Ao trocar de domínio,
   // defina NEXT_PUBLIC_SITE_URL; sem ela, vale o endereço de produção atual.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://barbershop-saas-jwmw.vercel.app"),
-  title: "Agenda online para barbearia, com confirmação no WhatsApp",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://talco.vercel.app"),
+  title: "Talco — agenda online para barbearia, com confirmação no WhatsApp",
   alternates: { canonical: "./" },
   description:
     "Seus clientes agendam sozinhos pelo link, você confirma pelo WhatsApp com um toque.",
   appleWebApp: {
     capable: true,
-    title: "Barbearia",
+    title: "Talco",
     // "default": o iPhone escolhe a barra de status (clara ou escura) pelo
     // tema do sistema. "black-translucent" deixaria texto branco sobre o
     // cabeçalho branco do tema claro.
