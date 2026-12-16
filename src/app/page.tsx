@@ -9,6 +9,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { PhoneFrame } from "@/components/phone-frame";
+import { PricingSection } from "@/components/pricing-section";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -205,6 +206,8 @@ export default function LandingPage() {
           ))}
         </div>
       </section>
+
+      <PricingSection message="Olá! Vi o site e quero saber mais sobre os planos." />
 
       <section className="px-5 py-16 pb-20">
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 rounded-2xl bg-primary px-6 py-12 text-center text-primary-foreground">

@@ -3,7 +3,8 @@ import { CopyButton } from "@/components/copy-button";
 import { Card, Page, PageHeader, Section, Stat } from "@/components/page-ui";
 import { buttonVariants } from "@/components/ui/button";
 import { requireOwnerPage } from "@/lib/auth";
-import { PLAN_LABEL, supportWhatsApp, trialDaysLeft, trialNotice } from "@/lib/plan";
+import { formatCurrency } from "@/lib/format";
+import { PLAN_CATALOG, PLAN_LABEL, supportWhatsApp, trialDaysLeft, trialNotice } from "@/lib/plan";
 import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { whatsAppLink, whatsAppShareLink } from "@/lib/whatsapp";
@@ -83,6 +84,23 @@ export default async function PlanPage() {
           </a>
         )}
       </Card>
+
+      <Section title="Planos e valores">
+        <Card className="divide-y p-0">
+          {PLAN_CATALOG.map((plan) => (
+            <div key={plan.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="font-medium">{plan.name}</p>
+                <p className="text-sm text-muted-foreground">{plan.pros}</p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-semibold">{formatCurrency(plan.price)}/mês</p>
+                <p className="text-xs text-muted-foreground">Fundador: {formatCurrency(plan.founder)}</p>
+              </div>
+            </div>
+          ))}
+        </Card>
+      </Section>
 
       <Section title="Indique outras barbearias">
         <Card className="space-y-3">

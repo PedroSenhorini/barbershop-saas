@@ -10,6 +10,20 @@ export const PLAN_LABEL: Record<Barbershop["plan"], string> = {
   premium: "Premium",
 };
 
+/**
+ * Planos à venda e valores mensais em reais (tabela do plano de venda de 08/12/2026).
+ * `founder` vale para as 10 primeiras barbearias, com preço travado por 12 meses.
+ * A cobrança continua manual (Pix): estes valores só aparecem nas telas.
+ */
+export const PLAN_CATALOG = [
+  { id: "individual", name: "Individual", pros: "1 profissional", price: 39.9, founder: 29.9 },
+  { id: "duo", name: "Duo", pros: "2 profissionais", price: 59.9, founder: 44.9 },
+  { id: "time", name: "Time", pros: "3 a 5 profissionais", price: 89.9, founder: 69.9 },
+  { id: "premium", name: "Premium", pros: "6 ou mais profissionais", price: 129.9, founder: 99.9 },
+] as const;
+
+export const TRIAL_DAYS = 14;
+
 /** Dias que faltam do teste (arredondado para cima); 0 = termina hoje; negativo = já acabou; null = sem teste. */
 export function trialDaysLeft(
   shop: Pick<Barbershop, "plan" | "trial_ends_at">,
