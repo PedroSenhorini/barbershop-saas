@@ -265,7 +265,7 @@ create policy "Dono atualiza a propria barbearia"
 -- Sem isso, a sessão do navegador poderia fazer update({ active: true }) e
 -- reativar uma barbearia suspensa por falta de pagamento. `active` só muda
 -- pela service role (painel do Supabase).
-revoke update on public.barbershops from authenticated;
+revoke update on public.barbershops from anon, authenticated;
 grant update (name, phone, address, slug, timezone, weekly_hours)
   on public.barbershops to authenticated;
 
@@ -798,7 +798,7 @@ alter table public.barbershops add constraint barbershops_plan_check
 
 -- Mesma regra do grant original: o dono muda só o que é configuração dele.
 -- plan, trial_ends_at, referral_code, referred_by e active ficam de fora.
-revoke update on public.barbershops from authenticated;
+revoke update on public.barbershops from anon, authenticated;
 grant update (
   name, phone, address, slug, timezone, weekly_hours,
   cashback_percent, google_review_url, meta_pixel_id, about, instagram
@@ -1406,7 +1406,7 @@ create policy "Staff muda o modo da conversa"
   on public.whatsapp_conversations for update
   using (barbershop_id = public.current_barbershop_id())
   with check (barbershop_id = public.current_barbershop_id());
-revoke update on public.whatsapp_conversations from authenticated;
+revoke update on public.whatsapp_conversations from anon, authenticated;
 grant update (mode) on public.whatsapp_conversations to authenticated;
 
 drop policy if exists "Staff ve mensagens da propria barbearia" on public.whatsapp_messages;
