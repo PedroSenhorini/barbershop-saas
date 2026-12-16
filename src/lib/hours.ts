@@ -1,6 +1,14 @@
 import { z } from "zod";
 import type { DayHours, WeeklyHours } from "@/lib/supabase/types";
-import { fromMinutes, toMinutes, weekdayOf, zonedDateTime } from "@/lib/time";
+import {
+  addDaysIso,
+  dateIsoInZone,
+  formatTime,
+  fromMinutes,
+  toMinutes,
+  weekdayOf,
+  zonedDateTime,
+} from "@/lib/time";
 
 export const DAY_NAMES = [
   "Domingo",
@@ -56,6 +64,64 @@ export const weeklyHoursSchema = z
 
 export function hoursForDate(weeklyHours: WeeklyHours, dateIso: string) {
   return weeklyHours[weekdayOf(dateIso)] ?? null;
+}
+
+export type OpenStatus = { open: boolean; text: string };
+
+/**
+ * Situação da barbearia agora, no fuso dela (vitrine da página pública):
+ * "Aberto agora · fecha às 19:00", "Intervalo · volta às 13:00" ou
+ * "Fechado · abre amanhã às 09:00". `now` é injetado para os testes.
+ */
+export function openStatus(
+  weeklyHours: WeeklyHours,
+  timeZone: string,
+  now: number = Date.now(),
+): OpenStatus {
+  const instant = new Date(now);
+  const today = dateIsoInZone(instant, timeZone);
+  const minutes = toMinutes(formatTime(instant, timeZone));
+  const day = hoursForDate(weeklyHours, today);
+
+  if (day) {
+    const open = toMinutes(day.open);
+    const close = toMinutes(day.close);
+    if (minutes >= open && minutes < close) {
+      if (day.breakStart && day.breakEnd) {
+        const bs = toMinutes(day.breakStart);
+        const be = toMinutes(day.breakEnd);
+        if (minutes >= bs && minutes < be) return { open: false, text: `Intervalo · volta às ${day.breakEnd}` };
+      }
+      return { open: true, text: `Aberto agora · fecha às ${day.close}` };
+    }
+    if (minutes < open) return { open: false, text: `Fechado · abre hoje às ${day.open}` };
+  }
+
+  // Já fechou (ou hoje não abre): procura o próximo dia aberto.
+  for (let i = 1; i <= 7; i++) {
+    const iso = addDaysIso(today, i);
+    const next = hoursForDate(weeklyHours, iso);
+    if (!next) continue;
+    const when = i === 1 ? "amanhã" : DAY_NAMES[weekdayOf(iso)].toLowerCase();
+    return { open: false, text: `Fechado · abre ${when} às ${next.open}` };
+  }
+  return { open: false, text: "Fechado" };
+}
+
+export type ScheduleLine = { name: string; text: string; lunch: string | null; today: boolean };
+
+/** Horário dia a dia (segunda primeiro), marcando o dia de hoje. */
+export function weekSchedule(weeklyHours: WeeklyHours, todayIso: string): ScheduleLine[] {
+  const todayWeekday = weekdayOf(todayIso);
+  return [1, 2, 3, 4, 5, 6, 0].map((d) => {
+    const day = weeklyHours[d];
+    return {
+      name: DAY_NAMES[d],
+      text: day ? `${day.open}–${day.close}` : "Fechado",
+      lunch: day?.breakStart && day.breakEnd ? `almoço ${day.breakStart}–${day.breakEnd}` : null,
+      today: d === todayWeekday,
+    };
+  });
 }
 
 /**

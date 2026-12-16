@@ -3,7 +3,6 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import {
-  AtSign,
   Bell,
   CheckCircle2,
   ChevronLeft,
@@ -13,7 +12,6 @@ import {
   Clock,
   Hourglass,
   Loader2,
-  MapPin,
   MessageCircle,
   Scissors,
   User,
@@ -32,21 +30,14 @@ import { customerNoticeMessage, whatsAppLink, whatsAppShareLink } from "@/lib/wh
 import type { BookableBarber, Slot } from "@/lib/availability";
 import type { Service } from "@/lib/supabase/types";
 import { createAppointment, getSlots } from "./actions";
+import { ShopAbout, ShopHero, type ShowcaseShop } from "./shop-showcase";
 
 type Step = "service" | "barber" | "datetime" | "details" | "success";
 
-type PublicBarbershop = {
+type PublicBarbershop = ShowcaseShop & {
   id: string;
   slug: string;
-  name: string;
-  phone: string | null;
-  address: string | null;
   active: boolean;
-  hoursSummary: string;
-  /** Texto "sobre" que o dono escreve em Fidelidade. */
-  about?: string | null;
-  /** Usuário do Instagram, sem @. */
-  instagram?: string | null;
 };
 
 const SAVED_CUSTOMER_KEY = "barbearia:cliente";
@@ -272,6 +263,7 @@ export function BookingFlow({
                 <p className="font-semibold">{formatCurrency(s.price)}</p>
               </button>
             ))}
+            <ShopAbout shop={barbershop} barbers={barbers} />
             <ExtraLinks slug={barbershop.slug} />
           </div>
         )}
@@ -328,7 +320,7 @@ export function BookingFlow({
 
             {dateIso && (
               <div>
-                <p className="mb-3 text-sm font-medium capitalize text-muted-foreground">
+                <p className="mb-3 text-sm font-medium text-muted-foreground first-letter:uppercase">
                   {formatDayLong(dateIso)}
                 </p>
                 {loadingSlots ? (
@@ -567,42 +559,7 @@ function PersonalLink({ token }: { token: string }) {
 }
 
 function ShopHeader({ barbershop }: { barbershop: PublicBarbershop }) {
-  return (
-    <header className="space-y-2 border-b bg-primary px-5 pb-5 pt-[calc(2rem+env(safe-area-inset-top))] text-primary-foreground dark:bg-card dark:text-card-foreground">
-      <div className="flex size-12 items-center justify-center rounded-full bg-primary-foreground/15 dark:bg-foreground/10">
-        <Scissors className="size-6" />
-      </div>
-      <h1 className="text-2xl font-semibold">{barbershop.name}</h1>
-      <div className="space-y-1 text-sm opacity-80">
-        {barbershop.address && (
-          <p className="flex items-start gap-1.5">
-            <MapPin className="mt-0.5 size-3.5 shrink-0" />
-            {barbershop.address}
-          </p>
-        )}
-        {barbershop.hoursSummary && (
-          <p className="flex items-start gap-1.5">
-            <Clock className="mt-0.5 size-3.5 shrink-0" />
-            {barbershop.hoursSummary}
-          </p>
-        )}
-        {barbershop.instagram && (
-          <a
-            href={`https://instagram.com/${barbershop.instagram}`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex w-fit items-center gap-1.5 underline-offset-2 hover:underline"
-          >
-            <AtSign className="size-3.5 shrink-0" />
-            {barbershop.instagram}
-          </a>
-        )}
-      </div>
-      {barbershop.about && (
-        <p className="whitespace-pre-line pt-1 text-sm opacity-90">{barbershop.about}</p>
-      )}
-    </header>
-  );
+  return <ShopHero shop={barbershop} />;
 }
 
 /** Atalhos para quem não vai agendar agora: lista de espera e cadastro de novidades. */
@@ -682,9 +639,12 @@ function Summary({
         <p className="font-medium">{service.name}</p>
         <p className="font-semibold">{formatCurrency(service.price)}</p>
       </div>
-      <p className="flex items-center gap-2 capitalize text-muted-foreground">
+      <p className="flex items-center gap-2 text-muted-foreground">
         <Clock className="size-4" />
-        {formatDayLong(dateIso)}, às {timeLabel}
+        {/* span: first-letter não vale num elemento flex; como item do flex ele vira bloco. */}
+        <span className="first-letter:uppercase">
+          {formatDayLong(dateIso)}, às {timeLabel}
+        </span>
       </p>
       {barberName && (
         <p className="flex items-center gap-2 text-muted-foreground">

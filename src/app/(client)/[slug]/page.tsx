@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getBookableBarbers } from "@/lib/availability";
 import { normalizeSource } from "@/lib/labels";
 import { loadPublicBarbershop } from "@/lib/public-barbershop";
-import { hoursForDate, summarizeHours } from "@/lib/hours";
+import { hoursForDate, openStatus, weekSchedule } from "@/lib/hours";
 import { addDaysIso, todayIso } from "@/lib/time";
 import { BookingFlow } from "./booking-flow";
 
@@ -86,7 +86,10 @@ export default async function BookingPage({
           phone: barbershop.phone,
           address: barbershop.address,
           active: barbershop.active,
-          hoursSummary: summarizeHours(barbershop.weekly_hours),
+          // Calculados aqui, no fuso da barbearia: o navegador do cliente pode
+          // estar em qualquer fuso.
+          status: openStatus(barbershop.weekly_hours, barbershop.timezone),
+          schedule: weekSchedule(barbershop.weekly_hours, today),
           about: barbershop.about,
           instagram: barbershop.instagram,
         }}
