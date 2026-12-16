@@ -1,6 +1,10 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
+/** Moldura do aparelho: escura nos dois temas. Exportada para a vitrine que troca a tela por dentro. */
+export const phoneFrameClass =
+  "mx-auto w-full max-w-[250px] rounded-[2.5rem] border-[7px] border-[#16231c] bg-[#16231c] shadow-[0_24px_48px_-16px_rgba(15,31,23,0.45)]";
+
 /** Tamanho das capturas em public/landing (390x844 a 2x). */
 const SHOT = { width: 780, height: 1688 };
 
@@ -21,12 +25,8 @@ export function PhoneFrame({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "mx-auto w-full max-w-[250px] rounded-[2.5rem] border-[7px] border-[#16231c] bg-[#16231c] shadow-[0_24px_48px_-16px_rgba(15,31,23,0.45)]",
-        className,
-      )}
-    >
+    <div className={cn(phoneFrameClass, "group/phone", className)}>
+      <div className="overflow-hidden rounded-[1.95rem]">
       <Image
         src={src}
         alt={alt}
@@ -35,8 +35,9 @@ export function PhoneFrame({
         sizes="250px"
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : "auto"}
-        className="block h-auto w-full rounded-[1.95rem]"
+        className="block h-auto w-full rounded-[1.95rem] transition-transform duration-500 ease-out group-hover/phone:scale-[1.02]"
       />
+      </div>
     </div>
   );
 }

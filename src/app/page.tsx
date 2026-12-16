@@ -1,17 +1,9 @@
 import Link from "next/link";
-import {
-  CalendarCheck,
-  Link2,
-  MessageCircle,
-  Scissors,
-  Smartphone,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { CalendarCheck, Check, Link2, MessageCircle, Scissors, Smartphone, Users, Wallet } from "lucide-react";
+import { CtaLink } from "@/components/landing/cta";
+import { Showcase, type ShowcaseItem } from "@/components/landing/showcase";
 import { PhoneFrame } from "@/components/phone-frame";
 import { PricingSection } from "@/components/pricing-section";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 const STEPS = [
   {
@@ -29,7 +21,7 @@ const STEPS = [
 ];
 
 /** Telas reais do app (public/landing), na ordem em que a história acontece. */
-const SHOWCASE = [
+const SHOWCASE: ShowcaseItem[] = [
   {
     eyebrow: "Para o seu cliente",
     title: "Agenda sozinho, sem baixar nada",
@@ -105,130 +97,187 @@ const FEATURES = [
   },
 ];
 
+const EYEBROW = "text-sm font-medium text-primary";
+const H2 = "mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
+
 export default function LandingPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-8">
-        <div className="flex items-center gap-2">
-          <Scissors className="size-5 text-primary" />
-          <span className="font-semibold">Talco</span>
+      <header className="lp-header sticky top-0 z-40">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-8">
+          <Link href="/" className="flex min-h-11 items-center gap-2" aria-label="Talco, página inicial">
+            <Scissors className="size-5 text-primary" aria-hidden />
+            <span className="text-lg font-semibold tracking-tight">Talco</span>
+          </Link>
+          <nav className="flex items-center gap-1 sm:gap-2" aria-label="Principal">
+            <a
+              href="#como-funciona"
+              className="hidden min-h-11 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
+            >
+              Como funciona
+            </a>
+            <a
+              href="#planos"
+              className="hidden min-h-11 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
+            >
+              Planos
+            </a>
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Entrar
+            </Link>
+            <CtaLink href="/cadastro" size="sm">
+              Criar agenda
+            </CtaLink>
+          </nav>
         </div>
-        <Link href="/login" className={buttonVariants({ variant: "ghost" })}>
-          Entrar
-        </Link>
       </header>
 
-      <section className="mx-auto grid w-full max-w-5xl items-center gap-10 px-5 pb-16 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-8">
-        <div className="flex flex-col items-center gap-6 text-center lg:items-start lg:text-left">
-          <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            Seus clientes agendam sozinhos. Você só corta.
+      <section className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pb-24 pt-12 sm:px-8 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
+        <div className="flex flex-col items-start gap-7">
+          <h1 className="text-[2.2rem] leading-[1.04] font-semibold tracking-[-0.035em] sm:text-6xl lg:text-[3.25rem] xl:text-[3.75rem]">
+            <span className="lp-line block overflow-hidden pb-[0.12em]">
+              <span style={{ "--d": "0.05s" } as React.CSSProperties}>Seus clientes</span>
+            </span>
+            <span className="lp-line block overflow-hidden pb-[0.12em]">
+              <span style={{ "--d": "0.15s" } as React.CSSProperties}>agendam sozinhos.</span>
+            </span>
+            <span className="lp-line block overflow-hidden pb-[0.12em] text-primary">
+              <span style={{ "--d": "0.28s" } as React.CSSProperties}>Você só corta.</span>
+            </span>
           </h1>
-          <p className="max-w-xl text-lg text-muted-foreground">
-            Agenda online para barbearias com confirmação pelo WhatsApp. Sem app
-            para baixar, sem complicação: em 1 minuto você tem seu link.
+          <p className="lp-rise max-w-lg text-lg leading-relaxed text-muted-foreground" style={{ "--d": "0.35s" } as React.CSSProperties}>
+            Agenda online para barbearias, com confirmação pelo WhatsApp. Sem app para baixar: em 1 minuto você tem o
+            seu link.
           </p>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Link href="/cadastro" className={cn(buttonVariants({ size: "lg" }), "h-12 px-6 text-base")}>
+          <div className="lp-rise flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ "--d": "0.45s" } as React.CSSProperties}>
+            <CtaLink href="/cadastro" arrow>
               Criar minha agenda
-            </Link>
-            <Link
-              href="/demo-barbearia"
-              className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-12 px-6 text-base")}
-            >
+            </CtaLink>
+            <CtaLink href="/demo-barbearia" variant="outline">
               Ver como o cliente agenda
-            </Link>
+            </CtaLink>
           </div>
+          <ul
+            className="lp-rise flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"
+            style={{ "--d": "0.55s" } as React.CSSProperties}
+          >
+            {["14 dias para testar", "Sem app para baixar", "Confirma pelo WhatsApp"].map((fact) => (
+              <li key={fact} className="flex items-center gap-1.5">
+                <Check className="size-4 text-primary" aria-hidden />
+                {fact}
+              </li>
+            ))}
+          </ul>
         </div>
 
         {/* items-start: sem isso o celular mais alto estica o outro e sobra moldura vazia. */}
-        <div className="flex items-start justify-center gap-4 lg:justify-end">
-          <PhoneFrame
-            eager
-            src="/landing/agenda.png"
-            alt="Agenda do dia no celular, com os horários, os clientes e o faturamento previsto"
-            className="max-w-[230px] sm:max-w-[250px]"
-          />
-          <PhoneFrame
-            eager
-            src="/landing/cliente.png"
-            alt="Página do cliente com os botões Confirmo presença, Estou a caminho e Preciso cancelar"
-            className="mt-12 hidden max-w-[250px] sm:block"
-          />
+        <div className="flex items-start justify-center lg:justify-end">
+          <div className="lp-rise" style={{ "--d": "0.2s" } as React.CSSProperties}>
+            <div className="lp-drift-a">
+              <PhoneFrame
+                eager
+                src="/landing/agenda.png"
+                alt="Agenda do dia no celular, com os horários, os clientes e o faturamento previsto"
+                className="max-w-[230px] sm:max-w-[260px]"
+              />
+            </div>
+          </div>
+          <div className="lp-rise -ml-6 mt-20 hidden sm:block" style={{ "--d": "0.34s" } as React.CSSProperties}>
+            <div className="lp-drift-b">
+              <PhoneFrame
+                eager
+                src="/landing/cliente.png"
+                alt="Página do cliente com os botões Confirmo presença, Estou a caminho e Preciso cancelar"
+                className="max-w-[260px]"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="border-y bg-muted/30 px-5 py-16">
-        <div className="mx-auto max-w-4xl">
-          <h2 className="mb-8 text-center text-2xl font-semibold">Como funciona</h2>
-          <ol className="grid gap-4 sm:grid-cols-3">
+      <section id="como-funciona" className="border-t">
+        <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
+          <p className={EYEBROW}>Como funciona</p>
+          <h2 className={H2}>Do cadastro ao primeiro cliente em poucos minutos</h2>
+          <ol className="mt-14 grid gap-12 sm:grid-cols-3 sm:gap-10">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="rounded-xl border bg-card p-5">
-                <span className="mb-3 flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                  {i + 1}
+              <li key={step.title} className="border-t border-foreground/15 pt-6">
+                <span className="block font-mono text-5xl font-light tracking-tight text-primary tabular-nums">
+                  {String(i + 1).padStart(2, "0")}
                 </span>
-                <p className="font-medium">{step.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{step.description}</p>
+                <p className="mt-6 text-lg font-medium">{step.title}</p>
+                <p className="mt-2 leading-relaxed text-muted-foreground">{step.description}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      <section className="px-5 py-16">
-        <div className="mx-auto max-w-5xl">
-          <h2 className="text-center text-2xl font-semibold">Veja por dentro</h2>
-          <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">
-            Estas são telas reais do sistema, do jeito que você e seus clientes vão usar.
-          </p>
-          <div className="mt-12 space-y-16 sm:space-y-20">
-            {SHOWCASE.map((item, i) => (
-              <div key={item.title} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
-                <div className={cn("space-y-3 text-center md:text-left", i % 2 === 1 && "md:order-2")}>
-                  <p className="text-sm font-medium text-primary">{item.eyebrow}</p>
-                  <h3 className="text-2xl font-semibold tracking-tight text-balance">{item.title}</h3>
-                  <p className="text-muted-foreground">{item.description}</p>
-                </div>
-                <PhoneFrame src={item.src} alt={item.alt} className={cn(i % 2 === 1 && "md:order-1")} />
-              </div>
-            ))}
-          </div>
+      <section className="border-t">
+        <div className="mx-auto w-full max-w-6xl px-5 pt-24 sm:px-8">
+          <p className={EYEBROW}>Veja por dentro</p>
+          <h2 className={H2}>Telas reais, do jeito que você e seus clientes vão usar</h2>
+          <Showcase items={SHOWCASE} />
         </div>
       </section>
 
-      <section className="border-t bg-muted/30 px-5 py-16">
-        <div className="mx-auto grid w-full max-w-4xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((feature) => (
-            <div key={feature.title} className="space-y-2">
-              <feature.icon className="size-6 text-primary" />
-              <p className="font-medium">{feature.title}</p>
-              <p className="text-sm text-muted-foreground">{feature.description}</p>
-            </div>
-          ))}
+      <section className="border-t">
+        <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
+          <p className={EYEBROW}>O que vem junto</p>
+          <h2 className={H2}>Tudo o que a agenda de uma barbearia precisa</h2>
+          <ul className="mt-14 grid gap-x-16 sm:grid-cols-2">
+            {FEATURES.map((feature) => (
+              <li key={feature.title} className="flex gap-4 border-t border-foreground/15 py-7">
+                <feature.icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                <div>
+                  <p className="font-medium">{feature.title}</p>
+                  <p className="mt-1 leading-relaxed text-muted-foreground">{feature.description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
       <PricingSection message="Olá! Vi o site e quero saber mais sobre os planos." />
 
-      <section className="px-5 py-16 pb-20">
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 rounded-2xl bg-primary px-6 py-12 text-center text-primary-foreground">
-          <h2 className="text-2xl font-semibold">Pronto para encher a agenda?</h2>
-          <p className="max-w-md opacity-80">
+      <section className="px-5 pb-24 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 rounded-3xl bg-primary px-7 py-14 text-primary-foreground sm:px-14 sm:py-20">
+          <h2 className="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
+            Pronto para encher a agenda?
+          </h2>
+          <p className="max-w-md text-lg opacity-85">
             Crie sua conta agora e mande o link para seus clientes ainda hoje.
           </p>
-          <Link
-            href="/cadastro"
-            className={cn(buttonVariants({ size: "lg", variant: "secondary" }), "h-12 px-6 text-base")}
-          >
+          <CtaLink href="/cadastro" variant="onPrimary" arrow>
             Criar minha agenda
-          </Link>
+          </CtaLink>
         </div>
       </section>
 
-      <footer className="px-5 pb-8 text-center text-sm text-muted-foreground">
-        <Link href="/privacidade" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          Política de privacidade
-        </Link>
+      <footer className="border-t">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-4 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-8">
+          <div className="flex items-center gap-2">
+            <Scissors className="size-4 text-primary" aria-hidden />
+            <span className="font-medium text-foreground">Talco</span>
+          </div>
+          <nav className="flex flex-wrap items-center gap-x-6" aria-label="Rodapé">
+            <a href="#planos" className="inline-flex min-h-11 items-center hover:text-foreground">
+              Planos
+            </a>
+            <Link href="/login" className="inline-flex min-h-11 items-center hover:text-foreground">
+              Entrar
+            </Link>
+            <Link href="/privacidade" className="inline-flex min-h-11 items-center hover:text-foreground">
+              Política de privacidade
+            </Link>
+          </nav>
+        </div>
       </footer>
     </div>
   );
 }
+

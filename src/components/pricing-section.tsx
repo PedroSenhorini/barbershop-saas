@@ -1,8 +1,7 @@
 import { MessageCircle } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { ctaClass } from "@/components/landing/cta";
 import { formatCurrency, maskPhone } from "@/lib/format";
 import { PLAN_CATALOG, TRIAL_DAYS, supportWhatsApp } from "@/lib/plan";
-import { cn } from "@/lib/utils";
 import { whatsAppLink } from "@/lib/whatsapp";
 
 /** Planos, valores e o WhatsApp para contratar ou mudar de plano. Usado na página inicial. */
@@ -12,45 +11,48 @@ export function PricingSection({ message }: { message: string }) {
   const display = support ? maskPhone(support.replace(/^55(?=\d{10,11}$)/, "")) : null;
 
   return (
-    <section id="planos" className="px-5 py-16">
-      <div className="mx-auto max-w-5xl">
-        <h2 className="text-center text-2xl font-semibold">Planos e valores</h2>
-        <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">
-          {TRIAL_DAYS} dias grátis para testar. O valor depende de quantos profissionais atendem na barbearia.
-        </p>
+    <section id="planos" className="border-t">
+      <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
+        <p className="text-sm font-medium text-primary">Planos e valores</p>
+        <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          {TRIAL_DAYS} dias para testar. Depois, o plano do tamanho da sua equipe.
+        </h2>
 
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-14 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {PLAN_CATALOG.map((plan) => (
-            <li key={plan.id} className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+            <li
+              key={plan.id}
+              className="group/plan flex flex-col gap-6 bg-background p-7 transition-colors duration-300 hover:bg-muted/50"
+            >
               <div>
-                <p className="font-medium">{plan.name}</p>
+                <p className="text-lg font-medium">{plan.name}</p>
                 <p className="text-sm text-muted-foreground">{plan.pros}</p>
               </div>
-              <p>
-                <span className="text-3xl font-semibold tracking-tight">{formatCurrency(plan.price)}</span>
-                <span className="text-sm text-muted-foreground"> /mês</span>
-              </p>
-              <p className="rounded-lg bg-muted px-3 py-2 text-sm">
-                <span className="font-medium">Fundador: {formatCurrency(plan.founder)}/mês</span>
+              <div>
+                <p className="flex items-baseline gap-1">
+                  <span className="text-4xl font-semibold tracking-tight tabular-nums">
+                    {formatCurrency(plan.founder)}
+                  </span>
+                  <span className="text-sm text-muted-foreground">/mês</span>
+                </p>
+                <p className="mt-1 text-sm text-primary">Preço de fundador</p>
+              </div>
+              <p className="mt-auto border-t pt-4 text-sm text-muted-foreground">
+                Depois dos 12 meses: {formatCurrency(plan.price)}/mês
               </p>
             </li>
           ))}
         </ul>
 
-        <p className="mx-auto mt-4 max-w-xl text-center text-sm text-muted-foreground">
-          Preço de fundador: vale para as 10 primeiras barbearias e fica travado por 12 meses. Pagamento mensal por
+        <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          O preço de fundador vale para as 10 primeiras barbearias e fica travado por 12 meses. Pagamento mensal por
           Pix.
         </p>
 
         {support && (
-          <div className="mt-8 flex flex-col items-center gap-2">
-            <a
-              href={whatsAppLink(support, message)}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(buttonVariants({ size: "lg" }), "h-12 gap-2 px-6 text-base")}
-            >
-              <MessageCircle className="size-5" />
+          <div className="mt-10 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+            <a href={whatsAppLink(support, message)} target="_blank" rel="noreferrer" className={ctaClass("primary")}>
+              <MessageCircle className="size-5" aria-hidden />
               Contratar ou mudar de plano
             </a>
             <p className="text-sm text-muted-foreground">WhatsApp {display}</p>
