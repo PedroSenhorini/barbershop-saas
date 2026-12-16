@@ -11,7 +11,7 @@ export function MonthSwitcher({ path, month, current }: { path: string; month: s
       <Link href={`${path}?mes=${prev}`} className={buttonVariants({ variant: "outline", size: "icon-lg" })} aria-label="Mês anterior">
         <ChevronLeft className="size-5" />
       </Link>
-      <span className="min-w-32 text-center text-sm font-medium capitalize">{formatMonth(month)}</span>
+      <span className="min-w-32 text-center text-sm font-medium first-letter:uppercase">{formatMonth(month)}</span>
       {next <= current ? (
         <Link href={`${path}?mes=${next}`} className={buttonVariants({ variant: "outline", size: "icon-lg" })} aria-label="Próximo mês">
           <ChevronRight className="size-5" />

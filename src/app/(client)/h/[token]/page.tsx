@@ -128,7 +128,7 @@ export default async function CustomerAppointmentPage({
       <div className="flex flex-1 flex-col gap-5 p-5">
         <div className="space-y-3 rounded-xl border bg-card p-4">
           <p className="text-lg font-semibold">{service?.name ?? "Atendimento"}</p>
-          <p className="capitalize text-muted-foreground">
+          <p className="text-muted-foreground first-letter:uppercase">
             {formatDayLong(dayIso)}, às {formatTime(startsAt, shop.timezone)}
           </p>
           {barber && <p className="text-sm text-muted-foreground">Com {barber.full_name}</p>}

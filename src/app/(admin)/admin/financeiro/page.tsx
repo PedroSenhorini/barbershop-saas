@@ -414,8 +414,8 @@ function PeriodNav({
         <ChevronLeft className="size-5" />
       </Link>
       <div className="min-w-0 flex-1 text-center">
-        <p className="font-semibold capitalize leading-tight">{label}</p>
-        {sub && <p className="text-sm capitalize text-muted-foreground">{sub}</p>}
+        <p className="font-semibold leading-tight first-letter:uppercase">{label}</p>
+        {sub && <p className="text-sm text-muted-foreground first-letter:uppercase">{sub}</p>}
       </div>
       {nextHref ? (
         <Link href={nextHref} aria-label="Próximo" className={buttonVariants({ variant: "outline", size: "icon-lg" })}>

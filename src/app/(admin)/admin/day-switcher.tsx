@@ -39,7 +39,7 @@ export function DaySwitcher({
         </Button>
         <div className="min-w-0 flex-1 text-center">
           <h1 className="text-lg font-semibold leading-tight">{label}</h1>
-          <p className="text-sm capitalize text-muted-foreground">{sublabel}</p>
+          <p className="text-sm text-muted-foreground first-letter:uppercase">{sublabel}</p>
         </div>
         <Button variant="outline" size="icon-lg" aria-label="Próximo dia" onClick={() => go(nextHref)}>
           <ChevronRight className="size-5" />
