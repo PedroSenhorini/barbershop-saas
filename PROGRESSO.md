@@ -1,6 +1,6 @@
 # Progresso — roadmap inspirado no NavalhaGO
 
-Branch: `main` (nada commitado, a pedido). Última sessão: 30/11/2026.
+Branch: `main` (nada commitado, a pedido). Última sessão: 16/12/2026.
 
 ## Antes de rodar
 1. `npm install` (entraram `qrcode` e o AI SDK `ai@7.0.173`).
@@ -90,6 +90,27 @@ Branch: `main` (nada commitado, a pedido). Última sessão: 30/11/2026.
 - **Pendente do usuário:** rodar `schema.sql` de novo (função `delete_barbershop`); SMTP e Redirect
   URL no Supabase; preencher os dados da empresa em `/privacidade`.
 
+## Feito em 16/12 — Nome, hospedagem gratuita e validação do WhatsApp
+- **Nome do produto: Talco** (antes provisório). Aplicado em título, manifest, prévia do WhatsApp,
+  landing e README. Ainda **sem consulta ao INPI** (classes 9, 35 e 42); só se checou domínio e
+  concorrentes por busca. Descartados por conflito: Navalha (há sistemas com esse nome), Cadeira,
+  Sua Vez.
+- **Hospedagem 100% gratuita, por decisão:** Vercel Hobby (`talco.vercel.app`), Supabase grátis,
+  cron 1x/dia, sem domínio próprio e sem servidor. O WhatsApp automático fica desligado; o `wa.me`
+  é o padrão. Comprar domínio quando houver o primeiro cliente pagando.
+- **Limpeza da Vercel:** ficaram só `portfolio`, `central-dados-corporativa`, `romantic-site` e
+  `talco` (era `barbershop-saas-jwmw`). Foram apagados 41 projetos (sites de prospecção, testes e o
+  app duplicado). A integração Supabase da Vercel, que apontava para outro projeto pausado, saiu
+  junto; o app usa as variáveis manuais, que apontam para o banco `barbearia`.
+- **Comando `npm run test:whatsapp`** (Evolution v2.3.8 em Docker + Supabase de teste, limpa tudo no
+  fim). 76 verificações, todas ok. Ver `docs/whatsapp-agente.md`.
+- **Segurança no banco:** o `schema.sql` revoga UPDATE de `anon` em `barbershops` e
+  `whatsapp_conversations` (aplicado também no banco de produção). Políticas e grants conferidos
+  contra o arquivo: sem outras divergências.
+- **Riscos assumidos no plano grátis:** a Vercel Hobby é para uso não comercial pelos termos deles
+  (conferir antes de cobrar); o Supabase grátis pausa após 1 semana sem uso e não tem backup
+  automático (o cron diário mantém o banco ativo, mas só depois de criar o `CRON_SECRET`).
+
 ## Próximos passos
 1. Rodar `schema.sql` no Supabase e testar no navegador com o seed (celular de verdade também):
    agenda, vender, financeiro, clube, relatórios, desempenho, cadastros, plano, página pública,
@@ -103,6 +124,11 @@ Branch: `main` (nada commitado, a pedido). Última sessão: 30/11/2026.
    Brasília). Reavaliar só se houver reclamação; o plano B é um agendador externo de hora em hora
    chamando a mesma rota com o `CRON_SECRET` (ver `docs/whatsapp-agente.md`).
 4. Atualizar a planilha (aba Roadmap).
+5. **Criar o `CRON_SECRET` no projeto `talco` da Vercel** (Settings → Environment Variables, valor
+   aleatório longo). Sem ele os crons de lembrete e de assinatura retornam 401.
+6. Corrigir o nome da variável do webhook: a Vercel tem `WHATSAPP_WEBHOOK_SECRET`, o código lê
+   `EVOLUTION_WEBHOOK_SECRET` (só importa ao ligar o WhatsApp automático).
+7. Consultar o INPI para "Talco" e conferir os termos da Vercel Hobby para uso comercial.
 
 Fora do escopo por decisão: gateway de pagamento (cobrança manual), multiunidade. O WhatsApp
 automático saiu desta lista: agora existe como agente opcional (conexão não oficial); o `wa.me`
