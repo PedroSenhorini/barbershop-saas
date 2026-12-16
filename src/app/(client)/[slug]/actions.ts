@@ -6,6 +6,7 @@ import { bookAppointment, computeAvailability, type Slot } from "@/lib/availabil
 import { onlyDigits } from "@/lib/format";
 import { isValidDateIso } from "@/lib/time";
 import { normalizeSource } from "@/lib/labels";
+import { RATE_LIMITS, RATE_LIMIT_MESSAGE, allowRequest } from "@/lib/rate-limit";
 import { verifyTurnstile } from "@/lib/turnstile";
 
 /**
@@ -82,6 +83,8 @@ export async function createAppointment(
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message };
   }
+
+  if (!(await allowRequest(RATE_LIMITS.agendar))) return { error: RATE_LIMIT_MESSAGE };
 
   if (!(await verifyTurnstile(input.turnstileToken))) {
     return { error: "Não conseguimos confirmar que você não é um robô. Tente de novo." };

@@ -3,6 +3,7 @@
 import type { FormState } from "@/components/action-form";
 import { normalizeSource } from "@/lib/labels";
 import { onlyDigits } from "@/lib/format";
+import { RATE_LIMIT_MESSAGE, allowRequest, type RateLimitRule, RATE_LIMITS } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isValidDateIso } from "@/lib/time";
 import { HONEYPOT_FIELD, TURNSTILE_FIELD, verifyTurnstile } from "@/lib/turnstile";
@@ -29,9 +30,10 @@ async function activeShop(barbershopId: string) {
   return data?.active ? data : null;
 }
 
-async function guard(formData: FormData): Promise<FormState | "bot" | null> {
+async function guard(formData: FormData, rule: RateLimitRule): Promise<FormState | "bot" | null> {
   // Robô preencheu o campo-isca: finge sucesso.
   if (field(formData, HONEYPOT_FIELD)) return "bot";
+  if (!(await allowRequest(rule))) return { error: RATE_LIMIT_MESSAGE };
   if (!(await verifyTurnstile(formData.get(TURNSTILE_FIELD)))) {
     return { error: "Não conseguimos confirmar que você não é um robô. Tente de novo." };
   }
@@ -41,7 +43,7 @@ async function guard(formData: FormData): Promise<FormState | "bot" | null> {
 const PERIODS: WaitlistPeriod[] = ["qualquer", "manha", "tarde", "noite"];
 
 export async function joinWaitlist(_prev: FormState, formData: FormData): Promise<FormState> {
-  const g = await guard(formData);
+  const g = await guard(formData, RATE_LIMITS.listaEspera);
   if (g === "bot") return { error: null, ok: Date.now() };
   if (g) return g;
 
@@ -87,7 +89,7 @@ export async function joinWaitlist(_prev: FormState, formData: FormData): Promis
 }
 
 export async function registerLead(_prev: FormState, formData: FormData): Promise<FormState> {
-  const g = await guard(formData);
+  const g = await guard(formData, RATE_LIMITS.cadastroCliente);
   if (g === "bot") return { error: null, ok: Date.now() };
   if (g) return g;
 

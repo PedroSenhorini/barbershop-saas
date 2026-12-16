@@ -519,6 +519,7 @@ export type Database = {
     };
     Functions: {
       delete_barbershop: { Args: { p_barbershop_id: string }; Returns: undefined };
+      rate_limit_hit: { Args: { p_key: string; p_window_seconds: number; p_max: number }; Returns: boolean };
       register_purchase: {
         Args: { p_product_id: string; p_quantity: number; p_amount: number; p_spent_on: string };
         Returns: undefined;

@@ -107,6 +107,10 @@ Branch: `main` (nada commitado, a pedido). Última sessão: 16/12/2026.
 - **Segurança no banco:** o `schema.sql` revoga UPDATE de `anon` em `barbershops` e
   `whatsapp_conversations` (aplicado também no banco de produção). Políticas e grants conferidos
   contra o arquivo: sem outras divergências.
+- **Limite de pedidos por IP** nos formulários públicos (agendar, lista de espera, cadastro de
+  cliente, cadastro de barbearia, esqueci a senha): `src/lib/rate-limit.ts` + função
+  `rate_limit_hit` no `schema.sql` (guarda só hash do IP; falha aberta se o banco não responder).
+  **Só passa a valer depois de rodar o trecho novo do `schema.sql` no Supabase.**
 - **Riscos assumidos no plano grátis:** a Vercel Hobby é para uso não comercial pelos termos deles
   (conferir antes de cobrar); o Supabase grátis pausa após 1 semana sem uso e não tem backup
   automático (o cron diário mantém o banco ativo, mas só depois de criar o `CRON_SECRET`).

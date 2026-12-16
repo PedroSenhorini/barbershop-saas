@@ -1551,3 +1551,50 @@ create index if not exists system_payments_shop_idx
   on public.system_payments (barbershop_id, paid_at desc);
 -- RLS ligada e sem policy: nem o dono nem a anon key enxergam; só a service role.
 alter table public.system_payments enable row level security;
+
+-- ============================================================================
+-- Limite de pedidos por IP nos formulários públicos (agendar, lista de espera,
+-- cadastros, esqueci a senha). Um contador por janela fixa; a chave já chega
+-- com o IP em hash (nunca o endereço). RLS ligada e sem policy: só a service
+-- role chama a função, pelo servidor. Linhas com mais de 1 dia são apagadas de
+-- carona, em ~2% das chamadas.
+-- ============================================================================
+create table if not exists public.rate_limits (
+  key text not null,
+  window_start timestamptz not null,
+  hits integer not null default 0,
+  primary key (key, window_start)
+);
+alter table public.rate_limits enable row level security;
+revoke all on table public.rate_limits from anon, authenticated;
+
+create or replace function public.rate_limit_hit(p_key text, p_window_seconds integer, p_max integer)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_start timestamptz;
+  v_hits integer;
+begin
+  if p_key is null or length(p_key) > 200 or p_window_seconds < 1 or p_max < 1 then
+    raise exception 'rate_limit_hit: parâmetros inválidos';
+  end if;
+
+  v_start := to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds);
+
+  insert into public.rate_limits as r (key, window_start, hits)
+  values (p_key, v_start, 1)
+  on conflict (key, window_start) do update set hits = r.hits + 1
+  returning r.hits into v_hits;
+
+  if random() < 0.02 then
+    delete from public.rate_limits where window_start < now() - interval '1 day';
+  end if;
+
+  return v_hits <= p_max;
+end;
+$$;
+revoke execute on function public.rate_limit_hit(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.rate_limit_hit(text, integer, integer) to service_role;

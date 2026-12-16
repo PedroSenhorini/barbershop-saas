@@ -8,6 +8,7 @@ import { DEFAULT_WEEKLY_HOURS } from "@/lib/hours";
 import { onlyDigits, slugify } from "@/lib/format";
 import { normalizeReferralCode } from "@/lib/referral";
 import { RESERVED_SLUGS } from "@/lib/slugs";
+import { RATE_LIMITS, RATE_LIMIT_MESSAGE, allowRequest } from "@/lib/rate-limit";
 import { HONEYPOT_FIELD, TURNSTILE_FIELD, verifyTurnstile } from "@/lib/turnstile";
 
 /** Serviços iniciais: o dono ajusta preços depois, mas a página já nasce pronta. */
@@ -78,6 +79,8 @@ export async function signUp(
 
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const input = parsed.data;
+
+  if (!(await allowRequest(RATE_LIMITS.cadastroBarbearia))) return fail(RATE_LIMIT_MESSAGE);
 
   if (!(await verifyTurnstile(formData.get(TURNSTILE_FIELD)))) {
     return fail("Não conseguimos confirmar que você não é um robô. Tente de novo.");
