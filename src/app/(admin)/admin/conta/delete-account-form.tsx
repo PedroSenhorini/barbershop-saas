@@ -24,7 +24,8 @@ export function DeleteAccountForm({ shopName }: { shopName: string | null }) {
       )}
       <div className="space-y-1.5">
         <Label htmlFor="password">Sua senha</Label>
-        <Input id="password" name="password" type="password" autoComplete="current-password" required className="h-11 text-base" />
+        {/* new-password: o navegador não oferece a senha salva, então ela precisa ser digitada. */}
+        <Input id="password" name="password" type="password" autoComplete="new-password" required className="h-11 text-base" />
       </div>
       {state.error && <p className="text-sm text-destructive">{state.error}</p>}
       <Button type="submit" variant="destructive" className="h-11 w-full text-base" disabled={isPending}>

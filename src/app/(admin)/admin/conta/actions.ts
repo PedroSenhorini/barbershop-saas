@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { confirmsName, deletionScope } from "@/lib/account";
 import { getStaffContext } from "@/lib/auth";
 import { deleteInstance, evolutionConfigured, logout } from "@/lib/evolution";
+import { RATE_LIMITS, RATE_LIMIT_MESSAGE, allowRequest } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,6 +15,10 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   const ctx = await getStaffContext();
   if (!ctx) return { error: "Sua sessão expirou. Entre de novo." };
   const { profile, barbershop } = ctx;
+
+  // Limite antes de testar a senha: sem ele, quem pegasse um celular aberto
+  // poderia ficar tentando senhas por aqui. Conta cada tentativa, certa ou errada.
+  if (!(await allowRequest(RATE_LIMITS.excluirConta))) return { error: RATE_LIMIT_MESSAGE };
 
   // Pede a senha de novo: um celular esquecido aberto no balcão não pode
   // bastar para apagar a barbearia.
