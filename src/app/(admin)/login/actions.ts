@@ -10,7 +10,7 @@ export async function signIn(_prevState: SignInState, formData: FormData): Promi
   const password = String(formData.get("password") ?? "");
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     if (error.code === "email_not_confirmed") {
@@ -22,5 +22,7 @@ export async function signIn(_prevState: SignInState, formData: FormData): Promi
     return { error: "E-mail ou senha inválidos." };
   }
 
-  redirect("/admin");
+  // Primeiro acesso depois de confirmar o e-mail: a barbearia é criada ao abrir o painel.
+  const firstAccess = Boolean(data.user.app_metadata?.pending_signup);
+  redirect(firstAccess ? "/admin?bemvindo=1" : "/admin");
 }
