@@ -10,7 +10,7 @@ export type AppointmentStatus =
 export type StaffRole = "owner" | "barber";
 
 /** fiado = pago depois (debt_payments); plano = coberto pelo Clube. */
-export type PaymentMethod = "dinheiro" | "pix" | "cartao" | "fiado" | "plano";
+export type PaymentMethod = "dinheiro" | "pix" | "cartao" | "fiado" | "plano" | "pacote";
 /** Formas em que o dinheiro entra de verdade (caixa, Pix, maquininha). */
 export type CashMethod = "dinheiro" | "pix" | "cartao";
 
@@ -140,6 +140,8 @@ export type Appointment = {
   customer_confirmed_at: string | null;
   payment_method: PaymentMethod | null;
   amount_paid: number | null;
+  /** Pacote vendido ao cliente usado neste atendimento (payment_method = 'pacote'). */
+  customer_package_id: string | null;
   /** Lembrete da véspera já enviado pelo WhatsApp (cron). */
   reminder_sent_at: string | null;
   notes: string | null;
@@ -206,7 +208,7 @@ export type Sale = {
   customer_id: string | null;
   appointment_id: string | null;
   seller_id: string | null;
-  payment_method: Exclude<PaymentMethod, "plano">;
+  payment_method: Exclude<PaymentMethod, "plano" | "pacote">;
   subtotal: number;
   discount: number;
   total: number;
@@ -309,6 +311,38 @@ export type ClubPayment = {
   created_at: string;
 };
 
+/** Modelo de pacote cadastrado pelo dono ("4 cortes por R$ 160"). */
+export type ServicePackage = {
+  id: string;
+  barbershop_id: string;
+  service_id: string;
+  name: string;
+  uses: number;
+  price: number;
+  validity_days: number | null;
+  active: boolean;
+  created_at: string;
+};
+
+/** Pacote vendido a um cliente; também é o registro da entrada de dinheiro (purchased_on). */
+export type CustomerPackage = {
+  id: string;
+  barbershop_id: string;
+  customer_id: string;
+  package_id: string | null;
+  service_id: string;
+  name: string;
+  uses_total: number;
+  price: number;
+  payment_method: CashMethod;
+  purchased_on: string;
+  expires_on: string | null;
+  status: "ativo" | "cancelado";
+  canceled_on: string | null;
+  sold_by: string | null;
+  created_at: string;
+};
+
 export type Lead = {
   id: string;
   barbershop_id: string;
@@ -360,9 +394,14 @@ export type WhatsAppMessage = {
   created_at: string;
 };
 
+/** Pacote do cliente que pode pagar um atendimento (já escolhido: ativo, não vencido, com saldo). */
+export type PackageOption = { id: string; name: string; remaining: number };
+
 export type AppointmentWithRelations = Appointment & {
   service: Pick<Service, "id" | "name" | "duration_minutes" | "price"> | null;
   barber: Pick<StaffUser, "id" | "full_name"> | null;
+  /** Preenchido pela página da agenda quando o cliente tem pacote utilizável neste serviço. */
+  package_option?: PackageOption | null;
 };
 
 /** Tabela sem relacionamentos declarados (embeds usam o nome da FK). */
@@ -484,6 +523,11 @@ export type Database = {
       club_plans: Table<ClubPlan, "barbershop_id" | "name" | "price">;
       club_subscriptions: Table<ClubSubscription, "barbershop_id" | "customer_id" | "plan_id" | "price">;
       club_payments: Table<ClubPayment, "barbershop_id" | "subscription_id" | "amount" | "payment_method" | "period_start">;
+      service_packages: Table<ServicePackage, "barbershop_id" | "service_id" | "name" | "uses" | "price">;
+      customer_packages: Table<
+        CustomerPackage,
+        "barbershop_id" | "customer_id" | "service_id" | "name" | "uses_total" | "price" | "payment_method" | "purchased_on"
+      >;
       leads: Table<Lead, "barbershop_id" | "name" | "phone">;
       whatsapp_connections: Table<WhatsAppConnection, "barbershop_id" | "instance_name">;
       whatsapp_conversations: Table<WhatsAppConversation, "barbershop_id" | "remote_jid">;
@@ -544,6 +588,15 @@ export type Database = {
         Args: { p_subscription_id: string; p_amount: number; p_method: string; p_paid_on: string };
         Returns: string;
       };
+      sell_package: {
+        Args: { p_customer_id: string; p_package_id: string; p_method: string; p_purchased_on: string };
+        Returns: string;
+      };
+      finish_with_package: {
+        Args: { p_appointment_id: string; p_customer_package_id: string; p_today: string };
+        Returns: undefined;
+      };
+      cancel_package: { Args: { p_id: string; p_today: string }; Returns: undefined };
     };
   };
 };

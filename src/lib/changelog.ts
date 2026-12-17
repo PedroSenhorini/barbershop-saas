@@ -11,6 +11,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-17",
+    title: "Pacotes de serviços",
+    items: [
+      "Venda um pacote, como 4 cortes por um preço fechado: em Pacotes, escolha o cliente, o pacote e como ele pagou. O dinheiro entra no caixa do dia da venda.",
+      "Ao finalizar o atendimento de um cliente com pacote, escolha “Pacote” para gastar uma sessão. Se desfazer a finalização, a sessão volta.",
+      "O dono cria os modelos (serviço, sessões, preço e validade) em Pacotes → Modelos. O saldo de cada cliente aparece na ficha dele.",
+    ],
+  },
+  {
     date: "2026-12-07",
     title: "Senha, privacidade e conta",
     items: [

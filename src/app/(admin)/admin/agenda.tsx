@@ -25,7 +25,7 @@ import type {
   AppointmentWithRelations,
   Service,
 } from "@/lib/supabase/types";
-import { updateAppointmentStatus } from "./actions";
+import { finishWithPackage, updateAppointmentStatus } from "./actions";
 import {
   AppointmentMenu,
   CustomerSignal,
@@ -150,7 +150,10 @@ export function Agenda({
     setTimeout(() => localChanges.current.delete(appointment.id), 10_000);
     startTransition(async () => {
       setOptimisticStatus({ id: appointment.id, status });
-      const result = await updateAppointmentStatus(appointment.id, status, options.payment);
+      const result =
+        options.packageId && status === "finalizado"
+          ? await finishWithPackage(appointment.id, options.packageId)
+          : await updateAppointmentStatus(appointment.id, status, options.payment);
       if ("error" in result) {
         toast.error(result.error);
         return;
@@ -183,7 +186,8 @@ export function Agenda({
       pending: visible.filter((a) => a.status === "solicitado").length,
       expected: active.reduce((sum, a) => sum + price(a), 0),
       done: visible
-        .filter((a) => a.status === "finalizado")
+        // Sessão de pacote não é dinheiro novo: o valor entrou na venda do pacote.
+        .filter((a) => a.status === "finalizado" && a.payment_method !== "pacote")
         .reduce((sum, a) => sum + paidAmount(a), 0),
     };
   }, [visible]);

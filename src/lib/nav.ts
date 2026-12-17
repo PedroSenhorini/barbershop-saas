@@ -22,6 +22,7 @@ import {
   ShoppingCart,
   Sparkles,
   Star,
+  Tags,
   Trophy,
   UserPlus,
   UserRound,
@@ -78,11 +79,13 @@ export const NAV_AREAS: NavArea[] = [
     ],
   },
   {
-    title: "Clube",
-    hint: "Planos mensais: receita todo mês.",
+    title: "Clube e pacotes",
+    hint: "Planos mensais e pacotes de sessões: dinheiro adiantado.",
     items: [
       { href: "/admin/clube", label: "Clube", hint: "Assinantes, vencimentos e repasse.", icon: Crown },
       { href: "/admin/clube/planos", label: "Planos do Clube", hint: "Preço e o que cada plano inclui.", icon: Gift, ownerOnly: true },
+      { href: "/admin/pacotes", label: "Pacotes", hint: "Venda 4 cortes de uma vez e baixe sessão a sessão.", icon: Package },
+      { href: "/admin/pacotes/modelos", label: "Modelos de pacote", hint: "Serviço, sessões, preço e validade.", icon: Tags, ownerOnly: true },
     ],
   },
   {

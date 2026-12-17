@@ -1,7 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Banknote, Car, Check, CreditCard, Crown, HandCoins, MessageCircle, MoreVertical, Play, QrCode } from "lucide-react";
+import {
+  Banknote,
+  Car,
+  Check,
+  CreditCard,
+  Crown,
+  HandCoins,
+  MessageCircle,
+  MoreVertical,
+  Package,
+  Play,
+  QrCode,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,7 +35,7 @@ import {
   reminderMessage,
   whatsAppLink,
 } from "@/lib/whatsapp";
-import { FINISH_METHODS, PAYMENT_LABEL, paidAmount, parseMoney } from "@/lib/finance";
+import { FINISH_METHODS, PAYMENT_LABEL, paidAmount, parseMoney, type FinishMethod } from "@/lib/finance";
 import type {
   AppointmentStatus,
   AppointmentWithRelations,
@@ -37,12 +49,13 @@ import type {
 
 export type ShopInfo = { id: string; name: string; timezone: string; siteUrl: string };
 
-export type Payment = { method: PaymentMethod; amount: number };
+export type Payment = { method: FinishMethod; amount: number };
 
 export type ChangeStatus = (
   a: AppointmentWithRelations,
   status: AppointmentStatus,
-  options?: { silent?: boolean; payment?: Payment },
+  // packageId: finalizar pagando com uma sessão do pacote do cliente.
+  options?: { silent?: boolean; payment?: Payment; packageId?: string },
 ) => void;
 
 // Em lib/ para páginas do servidor (ex.: ficha do cliente) também usarem:
@@ -147,6 +160,7 @@ const PAYMENT_ICON: Record<PaymentMethod, React.ReactNode> = {
   cartao: <CreditCard className="size-5" />,
   fiado: <HandCoins className="size-5" />,
   plano: <Crown className="size-5" />,
+  pacote: <Package className="size-5" />,
 };
 
 /** Finalizar pergunta como o cliente pagou: é o que alimenta o caixa do dia. */
@@ -164,9 +178,22 @@ function FinishButton({
   const price = Number(a.service?.price ?? 0);
   const [amount, setAmount] = useState(price.toFixed(2).replace(".", ","));
   const parsed = parseMoney(amount);
+  // Cliente com pacote utilizável neste serviço: aparece a opção "Pacote" (a página da agenda decide).
+  const pkg = a.package_option ?? null;
+  const methods: PaymentMethod[] = pkg ? [...FINISH_METHODS, "pacote"] : FINISH_METHODS;
 
   function finish() {
     if (!method || parsed === null) return;
+    if (method === "pacote") {
+      if (!pkg) {
+        toast.error("Esse cliente não tem mais pacote com saldo. Escolha outra forma de pagamento.");
+        setMethod(null);
+        return;
+      }
+      setOpen(false);
+      onChangeStatus(a, "finalizado", { packageId: pkg.id });
+      return;
+    }
     setOpen(false);
     onChangeStatus(a, "finalizado", { payment: { method, amount: parsed } });
   }
@@ -183,15 +210,16 @@ function FinishButton({
             <DialogTitle>Como {a.customer_name.split(" ")[0]} pagou?</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-3 gap-2">
-            {FINISH_METHODS.map((m) => (
+            {methods.map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => {
                   setMethod(m);
-                  // Plano do Clube: a receita entra pela mensalidade, não aqui.
-                  if (m === "plano") setAmount("0,00");
-                  else if (method === "plano") setAmount(price.toFixed(2).replace(".", ","));
+                  // Plano do Clube e pacote: a receita já entrou (mensalidade / venda do pacote), não aqui.
+                  const free = m === "plano" || m === "pacote";
+                  if (free) setAmount("0,00");
+                  else if (method === "plano" || method === "pacote") setAmount(price.toFixed(2).replace(".", ","));
                 }}
                 className={cn(
                   "flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl border text-sm font-medium transition",
@@ -200,6 +228,11 @@ function FinishButton({
               >
                 {PAYMENT_ICON[m]}
                 {PAYMENT_LABEL[m]}
+                {m === "pacote" && pkg && (
+                  <span className="text-[11px] font-normal opacity-80">
+                    {pkg.remaining === 1 ? "sobra 1 sessão" : `sobram ${pkg.remaining}`}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -210,6 +243,7 @@ function FinishButton({
               inputMode="decimal"
               className="h-11 text-base"
               value={amount}
+              disabled={method === "pacote"}
               onChange={(e) => setAmount(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
@@ -217,6 +251,7 @@ function FinishButton({
               Ajuste se teve desconto ou gorjeta.
               {method === "fiado" && " Fica na lista de Fiado até o cliente pagar."}
               {method === "plano" && " Coberto pela assinatura: não entra no caixa."}
+              {method === "pacote" && pkg && ` Usa 1 sessão de "${pkg.name}": o dinheiro já entrou na venda do pacote.`}
             </p>
           </div>
           <Button size="lg" className="h-12 text-base" disabled={!method || parsed === null} onClick={finish}>

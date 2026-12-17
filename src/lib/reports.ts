@@ -25,25 +25,34 @@ export type FinishedRow = {
   service: { id: string; name: string; price: number } | null;
 };
 
-export type MonthRevenue = { month: string; services: number; products: number; club: number; total: number };
+export type MonthRevenue = {
+  month: string;
+  services: number;
+  products: number;
+  club: number;
+  packages: number;
+  total: number;
+};
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Faturamento por mês: serviços feitos (inclui fiado, que é venda; o atendimento
- * pelo plano do Clube não entra, porque o Clube já entra pela mensalidade),
- * produtos vendidos e mensalidades do Clube recebidas.
+ * pelo plano do Clube ou por pacote não entra, porque o Clube entra pela
+ * mensalidade e o pacote pela venda), produtos vendidos, mensalidades do Clube
+ * e pacotes vendidos.
  */
 export function revenueByMonth(
   months: string[],
   finished: FinishedRow[],
   sales: { month: string; total: number }[],
   clubPayments: { month: string; amount: number }[],
+  packageSales: { month: string; price: number }[] = [],
 ): MonthRevenue[] {
-  const rows = new Map(months.map((m) => [m, { month: m, services: 0, products: 0, club: 0, total: 0 }]));
+  const rows = new Map(months.map((m) => [m, { month: m, services: 0, products: 0, club: 0, packages: 0, total: 0 }]));
   for (const a of finished) {
     const r = rows.get(a.month);
-    if (r && a.payment_method !== "plano") r.services += paidAmount(a);
+    if (r && a.payment_method !== "plano" && a.payment_method !== "pacote") r.services += paidAmount(a);
   }
   for (const s of sales) {
     const r = rows.get(s.month);
@@ -53,12 +62,17 @@ export function revenueByMonth(
     const r = rows.get(p.month);
     if (r) r.club += Number(p.amount);
   }
+  for (const p of packageSales) {
+    const r = rows.get(p.month);
+    if (r) r.packages += Number(p.price);
+  }
   return [...rows.values()].map((r) => ({
     month: r.month,
     services: round(r.services),
     products: round(r.products),
     club: round(r.club),
-    total: round(r.services + r.products + r.club),
+    packages: round(r.packages),
+    total: round(r.services + r.products + r.club + r.packages),
   }));
 }
 
@@ -71,7 +85,7 @@ export function topServices(finished: FinishedRow[]): ServiceStat[] {
     if (!a.service) continue;
     const s = map.get(a.service.id) ?? { name: a.service.name, count: 0, revenue: 0 };
     s.count++;
-    if (a.payment_method !== "plano") s.revenue += paidAmount(a);
+    if (a.payment_method !== "plano" && a.payment_method !== "pacote") s.revenue += paidAmount(a);
     map.set(a.service.id, s);
   }
   return [...map.values()]

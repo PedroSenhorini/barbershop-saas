@@ -6,6 +6,7 @@ import type { AppointmentWithRelations } from "@/lib/supabase/types";
 import { Agenda } from "./agenda";
 import { DaySwitcher } from "./day-switcher";
 import { InstallAppCard } from "./install-app-card";
+import { packageOptionsFor } from "./pacotes/data";
 import { ShareLinkCard, WelcomeCard } from "./onboarding-cards";
 
 export default async function AgendaPage({
@@ -40,6 +41,13 @@ export default async function AgendaPage({
       getSiteUrl(),
     ]);
 
+  // Cliente com pacote utilizável: o botão "Finalizar" oferece pagar com ele.
+  const packageOptions = await packageOptionsFor(supabase, appointments ?? [], today);
+  const dayAppointments = ((appointments ?? []) as AppointmentWithRelations[]).map((a) => ({
+    ...a,
+    package_option: packageOptions[a.id] ?? null,
+  }));
+
   const bookingUrl = `${siteUrl}/${barbershop.slug}`;
   const isOwner = profile.role === "owner";
   const showWelcome = isOwner && (params.bemvindo === "1" || totalEver === 0);
@@ -71,7 +79,7 @@ export default async function AgendaPage({
       >
         <Agenda
           dateIso={day}
-          appointments={(appointments ?? []) as AppointmentWithRelations[]}
+          appointments={dayAppointments}
           barbershop={{ id: barbershop.id, name: barbershop.name, timezone: tz, siteUrl }}
           services={services ?? []}
           barbers={barbers}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Crown, MessageCircle, Repeat, Star } from "lucide-react";
+import { ChevronLeft, Crown, MessageCircle, Package, Repeat, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { STATUS_LABEL, STATUS_STYLE } from "@/lib/appointment-status";
@@ -9,7 +9,8 @@ import { customerInsight, formatDaysAgo } from "@/lib/customers";
 import { PAYMENT_LABEL, paidAmount } from "@/lib/finance";
 import { formatCurrency, maskPhone } from "@/lib/format";
 import { getSiteUrl } from "@/lib/site-url";
-import { formatTime } from "@/lib/time";
+import { isExpired, remainingUses } from "@/lib/packages";
+import { formatTime, todayIso } from "@/lib/time";
 import { comeBackMessage, helloMessage, reviewRequestMessage, whatsAppLink } from "@/lib/whatsapp";
 import type { AppointmentStatus, CustomerStats, PaymentMethod } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ import { CustomerStatusBadge } from "../status-badge";
 import { ActionForm } from "@/components/action-form";
 import { Input } from "@/components/ui/input";
 import { openDebts } from "@/lib/debts";
+import { usedByPackage } from "../../pacotes/data";
 import { spendCashback } from "../actions";
 import { CustomerForm } from "./customer-form";
 
@@ -59,6 +61,21 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   ]);
 
   if (!customer) notFound();
+
+  // Pacotes de sessões do cliente que ainda valem (ativos, não vencidos, com saldo).
+  const { data: customerPackages } = await supabase
+    .from("customer_packages")
+    .select("id, name, uses_total, expires_on")
+    .eq("customer_id", id)
+    .eq("status", "ativo")
+    .throwOnError();
+  const packageUsed = await usedByPackage(
+    supabase,
+    (customerPackages ?? []).map((p) => p.id),
+  );
+  const livePackages = (customerPackages ?? [])
+    .map((p) => ({ ...p, left: remainingUses(p, packageUsed[p.id] ?? 0) }))
+    .filter((p) => p.left > 0 && !isExpired(p.expires_on, todayIso(tz)));
 
   const cashbackBalance = Math.round((cashback ?? []).reduce((sum, e) => sum + Number(e.amount), 0) * 100) / 100;
   const owed = debts.reduce((sum, d) => sum + d.remaining, 0);
@@ -147,8 +164,20 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         {isOwner && <Stat label="Total gasto" value={formatCurrency(Number(s?.total_spent ?? 0))} />}
       </div>
 
-      {(subscription || owed > 0 || cashbackBalance > 0 || Number(barbershop.cashback_percent) > 0) && (
+      {(subscription || livePackages.length > 0 || owed > 0 || cashbackBalance > 0 || Number(barbershop.cashback_percent) > 0) && (
         <div className="grid gap-2 sm:grid-cols-3">
+          {livePackages.map((p) => (
+            <Link key={p.id} href="/admin/pacotes" className="rounded-xl border border-primary/40 bg-card px-3 py-2.5 transition hover:border-primary">
+              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Package className="size-3.5" /> Pacote
+              </p>
+              <p className="truncate font-semibold">{p.name}</p>
+              <p className="text-xs text-muted-foreground">
+                restam {p.left} de {p.uses_total}
+                {p.expires_on ? ` · até ${p.expires_on.split("-").reverse().join("/")}` : ""}
+              </p>
+            </Link>
+          ))}
           {subscription && (
             <Link href="/admin/clube" className="rounded-xl border border-primary/40 bg-card px-3 py-2.5 transition hover:border-primary">
               <p className="flex items-center gap-1 text-xs text-muted-foreground">

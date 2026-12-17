@@ -45,7 +45,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const monthFromMs = zonedDateTime(first, "00:00", tz).getTime();
 
   // O Supabase devolve no máximo 1000 linhas por consulta: fetchAll pagina.
-  const [appts, sales, clubPayments, { count: barberCount }] = await Promise.all([
+  const [appts, sales, clubPayments, packageSales, { count: barberCount }] = await Promise.all([
     fetchAll<ApptRow>((from, to) =>
       supabase
         .from("appointments")
@@ -61,6 +61,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     ),
     fetchAll<{ paid_on: string; amount: number }>((from, to) =>
       supabase.from("club_payments").select("paid_on, amount").gte("paid_on", rangeFrom).lte("paid_on", last).order("id").range(from, to),
+    ),
+    fetchAll<{ purchased_on: string; price: number }>((from, to) =>
+      supabase.from("customer_packages").select("purchased_on, price").gte("purchased_on", rangeFrom).lte("purchased_on", last).order("id").range(from, to),
     ),
     supabase
       .from("users")
@@ -80,6 +83,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     finished,
     sales.map((s) => ({ month: monthOf(s.created_at), total: Number(s.total) })),
     clubPayments.map((p) => ({ month: p.paid_on.slice(0, 7), amount: Number(p.amount) })),
+    packageSales.map((p) => ({ month: p.purchased_on.slice(0, 7), price: Number(p.price) })),
   );
   const thisMonth = revenue[revenue.length - 1];
   const previous = revenue[revenue.length - 2];
@@ -100,7 +104,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     .reduce((s, a) => s + Math.max(0, (Date.parse(a.ends_at) - Date.parse(a.scheduled_at)) / 60_000), 0);
   const occupancy = occupancyPercent(booked, capacityMinutes(barbershop.weekly_hours, first, capacityEnd, barberCount ?? 0));
 
-  const paidServices = monthFinished.filter((a) => a.payment_method !== "plano").length;
+  const paidServices = monthFinished.filter((a) => a.payment_method !== "plano" && a.payment_method !== "pacote").length;
   const ticket = paidServices > 0 ? thisMonth.services / paidServices : 0;
   const growth = previous && previous.total > 0 ? Math.round(((thisMonth.total - previous.total) / previous.total) * 100) : null;
 
@@ -145,6 +149,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                       `Serviços ${formatCurrency(r.services)}`,
                       r.products > 0 && `Produtos ${formatCurrency(r.products)}`,
                       r.club > 0 && `Clube ${formatCurrency(r.club)}`,
+                      r.packages > 0 && `Pacotes ${formatCurrency(r.packages)}`,
                     ]
                       .filter(Boolean)
                       .join(" · ")
@@ -154,8 +159,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           ))}
         </List>
         <p className="text-xs text-muted-foreground">
-          Serviços feitos (inclui o que ficou no fiado) + produtos vendidos + mensalidades do Clube recebidas.
-          Atendimentos pelo plano do Clube não somam de novo.
+          Serviços feitos (inclui o que ficou no fiado) + produtos vendidos + mensalidades do Clube recebidas + pacotes
+          vendidos. Atendimentos pelo plano do Clube ou por pacote não somam de novo.
         </p>
       </Section>
 

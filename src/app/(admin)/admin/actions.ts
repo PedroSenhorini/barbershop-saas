@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
 import { bookAppointment, computeAvailability, type Slot } from "@/lib/availability";
 import { onlyDigits } from "@/lib/format";
-import { isValidDateIso } from "@/lib/time";
+import { packageErrorMessage } from "@/lib/packages";
+import { isValidDateIso, todayIso } from "@/lib/time";
 
 export async function signOut() {
   const supabase = await createClient();
@@ -94,6 +95,31 @@ export async function updateAppointmentStatus(
 
   revalidatePath("/admin");
   revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/pacotes");
+  return { success: true as const };
+}
+
+/**
+ * Finaliza o atendimento pagando com uma sessão do pacote do cliente. Toda a
+ * conferência (saldo, validade, serviço, cliente, atendimento em aberto) é feita
+ * no banco, de forma atômica; aqui só traduzimos o erro.
+ */
+export async function finishWithPackage(appointmentId: string, customerPackageId: string) {
+  const ids = z.object({ a: z.string().uuid(), p: z.string().uuid() }).safeParse({ a: appointmentId, p: customerPackageId });
+  if (!ids.success) return { error: "Pacote inválido." };
+  const ctx = await getStaffContext();
+  if (!ctx) return { error: "Sessão expirada. Entre de novo." };
+
+  const { error } = await ctx.supabase.rpc("finish_with_package", {
+    p_appointment_id: ids.data.a,
+    p_customer_package_id: ids.data.p,
+    p_today: todayIso(ctx.barbershop.timezone),
+  });
+  if (error) return { error: packageErrorMessage(error, "Não foi possível usar o pacote.") };
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/pacotes");
   return { success: true as const };
 }
 

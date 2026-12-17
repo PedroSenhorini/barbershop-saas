@@ -54,22 +54,35 @@ describe("revenueByMonth", () => {
       [{ month: "2026-11", amount: 100 }],
     );
     expect(result).toEqual([
-      { month: "2026-10", services: 30, products: 0, club: 0, total: 30 },
-      { month: "2026-11", services: 90, products: 25.5, club: 100, total: 215.5 },
+      { month: "2026-10", services: 30, products: 0, club: 0, packages: 0, total: 30 },
+      { month: "2026-11", services: 90, products: 25.5, club: 100, packages: 0, total: 215.5 },
     ]);
+  });
+
+  it("não conta a sessão de pacote como receita; a venda do pacote entra no mês da venda", () => {
+    const result = revenueByMonth(
+      ["2026-10", "2026-11"],
+      [row({ payment_method: "pacote", amount_paid: 40 }), row({ payment_method: "pix", amount_paid: 40 })],
+      [],
+      [],
+      [{ month: "2026-11", price: 160 }],
+    );
+    expect(result[0]).toEqual({ month: "2026-10", services: 0, products: 0, club: 0, packages: 0, total: 0 });
+    expect(result[1]).toEqual({ month: "2026-11", services: 40, products: 0, club: 0, packages: 160, total: 200 });
   });
 });
 
 describe("topServices", () => {
-  it("ordena pelo mais feito e conta o plano na quantidade, não na receita", () => {
+  it("ordena pelo mais feito e conta plano e pacote na quantidade, não na receita", () => {
     const result = topServices([
       row({}),
       row({ payment_method: "plano" }),
+      row({ payment_method: "pacote", amount_paid: 40 }),
       row({ service: barba }),
       row({ service: null }),
     ]);
     expect(result).toEqual([
-      { name: "Corte", count: 2, revenue: 40 },
+      { name: "Corte", count: 3, revenue: 40 },
       { name: "Barba", count: 1, revenue: 30 },
     ]);
   });

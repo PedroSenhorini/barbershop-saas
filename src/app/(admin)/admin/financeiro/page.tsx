@@ -71,13 +71,21 @@ async function finishedBetween(
   return (data ?? []) as unknown as Finished[];
 }
 
-/** Fiado e plano do Clube não são dinheiro que entrou no dia. */
+/** Fiado, plano do Clube e sessão de pacote não são dinheiro que entrou no dia (o pacote entrou na venda). */
 function isCashIn(a: Finished) {
-  return a.payment_method !== "fiado" && a.payment_method !== "plano";
+  return a.payment_method !== "fiado" && a.payment_method !== "plano" && a.payment_method !== "pacote";
 }
 
 function totalsByMethod(items: Finished[]) {
-  const totals: Record<PaymentMethod | "sem", number> = { dinheiro: 0, pix: 0, cartao: 0, fiado: 0, plano: 0, sem: 0 };
+  const totals: Record<PaymentMethod | "sem", number> = {
+    dinheiro: 0,
+    pix: 0,
+    cartao: 0,
+    fiado: 0,
+    plano: 0,
+    pacote: 0,
+    sem: 0,
+  };
   for (const a of items) totals[a.payment_method ?? "sem"] += paidAmount(a);
   return totals;
 }
@@ -162,7 +170,8 @@ async function CashTab({
     const key = a.barber_id ?? "sem";
     const row = byBarber.get(key) ?? { name: a.barber?.full_name ?? "Sem barbeiro", count: 0, total: 0 };
     row.count += 1;
-    row.total += paidAmount(a);
+    // Sessão de pacote conta como atendimento, mas o dinheiro já entrou na venda do pacote.
+    if (isCashIn(a) || a.payment_method === "fiado") row.total += paidAmount(a);
     byBarber.set(key, row);
   }
 
@@ -187,6 +196,7 @@ async function CashTab({
             extra.sales > 0 && `Vendas: ${formatCurrency(extra.sales)}`,
             extra.debtsReceived > 0 && `Fiado recebido: ${formatCurrency(extra.debtsReceived)}`,
             extra.club > 0 && `Mensalidades do Clube: ${formatCurrency(extra.club)}`,
+            extra.packages > 0 && `Pacotes vendidos: ${formatCurrency(extra.packages)}`,
             totals.fiado + extra.salesOnCredit > 0 && `Ficou no fiado: ${formatCurrency(totals.fiado + extra.salesOnCredit)}`,
           ]
             .filter(Boolean)

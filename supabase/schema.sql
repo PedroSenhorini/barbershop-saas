@@ -1445,6 +1445,273 @@ revoke all on function public.delete_barbershop(uuid) from public, anon, authent
 grant execute on function public.delete_barbershop(uuid) to service_role;
 
 -- ============================================================================
+-- Pacotes de serviços: o cliente paga N sessões de um serviço de uma vez.
+--   service_packages  = modelos cadastrados pelo dono ("4 cortes por R$ 160")
+--   customer_packages = pacotes vendidos (cópia do modelo no dia da venda). É
+--                       também o registro da entrada de dinheiro (purchased_on).
+-- Cada sessão usada é um atendimento finalizado com payment_method = 'pacote' e
+-- customer_package_id preenchido; o saldo é derivado (sessões − atendimentos
+-- finalizados ligados ao pacote), então desfazer uma finalização devolve a sessão.
+-- Venda, uso e cancelamento são só pelas funções abaixo (security definer): a
+-- sessão de quem está logado não escreve direto em customer_packages.
+-- ============================================================================
+create table if not exists public.service_packages (
+  id uuid primary key default gen_random_uuid(),
+  barbershop_id uuid not null references public.barbershops (id) on delete cascade,
+  service_id uuid not null references public.services (id) on delete restrict,
+  name text not null,
+  uses integer not null,
+  price numeric(10, 2) not null,
+  -- Dias de validade a partir da venda; null = não vence.
+  validity_days integer,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.service_packages drop constraint if exists service_packages_check;
+alter table public.service_packages add constraint service_packages_check
+  check (
+    uses between 1 and 60
+    and price >= 0
+    and (validity_days is null or validity_days between 1 and 730)
+    and length(btrim(name)) between 1 and 60
+  );
+
+create table if not exists public.customer_packages (
+  id uuid primary key default gen_random_uuid(),
+  barbershop_id uuid not null references public.barbershops (id) on delete cascade,
+  customer_id uuid not null references public.customers (id) on delete cascade,
+  package_id uuid references public.service_packages (id) on delete set null,
+  service_id uuid not null references public.services (id) on delete restrict,
+  -- Cópia do modelo: editar o modelo não muda quem já comprou.
+  name text not null,
+  uses_total integer not null,
+  price numeric(10, 2) not null,
+  payment_method text not null,
+  purchased_on date not null,
+  expires_on date,
+  status text not null default 'ativo',
+  canceled_on date,
+  sold_by uuid references public.users (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.customer_packages drop constraint if exists customer_packages_check;
+alter table public.customer_packages add constraint customer_packages_check
+  check (
+    uses_total between 1 and 60
+    and price >= 0
+    and payment_method in ('dinheiro', 'pix', 'cartao')
+    and status in ('ativo', 'cancelado')
+  );
+create index if not exists customer_packages_shop_idx on public.customer_packages (barbershop_id, status);
+create index if not exists customer_packages_customer_idx on public.customer_packages (customer_id);
+create index if not exists customer_packages_purchased_idx on public.customer_packages (barbershop_id, purchased_on);
+
+alter table public.appointments
+  add column if not exists customer_package_id uuid references public.customer_packages (id) on delete set null;
+-- A contagem do saldo é por pacote.
+create index if not exists appointments_package_idx
+  on public.appointments (customer_package_id) where customer_package_id is not null;
+
+-- Formas de pagamento aceitas num atendimento (agora com 'pacote').
+alter table public.appointments drop constraint if exists appointments_payment_check;
+alter table public.appointments add constraint appointments_payment_check
+  check (
+    (payment_method is null or payment_method in ('dinheiro', 'pix', 'cartao', 'fiado', 'plano', 'pacote'))
+    and (amount_paid is null or amount_paid >= 0)
+  );
+
+-- Mantém o vínculo coerente: só existe em atendimento finalizado pago com pacote,
+-- e 'pacote' sem vínculo é recusado (mesmo por chamada direta à API). Trigger e
+-- não check: o `on delete set null` do vínculo não pode ser barrado por um check.
+create or replace function public.guard_package_link()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.payment_method is distinct from 'pacote' or new.status is distinct from 'finalizado' then
+    new.customer_package_id := null;
+  end if;
+  if new.payment_method = 'pacote' and new.customer_package_id is null then
+    raise exception 'Pagamento com pacote precisa do pacote do cliente';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_package_link on public.appointments;
+create trigger guard_package_link
+  before insert or update of status, payment_method on public.appointments
+  for each row execute procedure public.guard_package_link();
+
+alter table public.service_packages enable row level security;
+alter table public.customer_packages enable row level security;
+
+drop policy if exists "Staff ve modelos de pacote" on public.service_packages;
+create policy "Staff ve modelos de pacote"
+  on public.service_packages for select
+  using (barbershop_id = public.current_barbershop_id());
+drop policy if exists "Dono gerencia modelos de pacote" on public.service_packages;
+create policy "Dono gerencia modelos de pacote"
+  on public.service_packages for all
+  using (barbershop_id = public.current_barbershop_id() and public.is_owner())
+  with check (
+    barbershop_id = public.current_barbershop_id()
+    and public.is_owner()
+    and exists (
+      select 1 from public.services s
+      where s.id = service_packages.service_id and s.barbershop_id = service_packages.barbershop_id
+    )
+  );
+
+drop policy if exists "Staff ve pacotes vendidos" on public.customer_packages;
+create policy "Staff ve pacotes vendidos"
+  on public.customer_packages for select
+  using (barbershop_id = public.current_barbershop_id());
+
+revoke insert, update, delete on public.customer_packages from anon, authenticated;
+revoke all on public.customer_packages from anon;
+revoke all on public.service_packages from anon;
+
+-- Venda: copia o modelo, calcula a validade e registra como entrada de dinheiro.
+-- p_purchased_on vem da aplicação (data local da barbearia); só se aceita ±1 dia
+-- de hoje para não lançar venda em data inventada.
+create or replace function public.sell_package(
+  p_customer_id uuid,
+  p_package_id uuid,
+  p_method text,
+  p_purchased_on date
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_shop uuid := public.current_barbershop_id();
+  v_model record;
+  v_id uuid;
+begin
+  if v_shop is null then raise exception 'Sem permissão'; end if;
+  if p_method is null or p_method not in ('dinheiro', 'pix', 'cartao') then
+    raise exception 'Forma de pagamento inválida';
+  end if;
+  if p_purchased_on is null or abs(p_purchased_on - current_date) > 1 then
+    raise exception 'Data inválida';
+  end if;
+  if not exists (select 1 from customers where id = p_customer_id and barbershop_id = v_shop) then
+    raise exception 'Cliente inválido';
+  end if;
+
+  select id, barbershop_id, service_id, name, uses, price, validity_days, active
+  into v_model from service_packages where id = p_package_id;
+  if v_model.id is null or v_model.barbershop_id is distinct from v_shop or not v_model.active then
+    raise exception 'Modelo de pacote indisponível';
+  end if;
+
+  insert into customer_packages (
+    barbershop_id, customer_id, package_id, service_id, name, uses_total, price,
+    payment_method, purchased_on, expires_on, sold_by
+  )
+  values (
+    v_shop, p_customer_id, v_model.id, v_model.service_id, v_model.name, v_model.uses, v_model.price,
+    p_method, p_purchased_on,
+    case when v_model.validity_days is null then null else p_purchased_on + v_model.validity_days end,
+    auth.uid()
+  )
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Uso: finaliza o atendimento pagando com uma sessão do pacote. Trava primeiro o
+-- pacote e depois o atendimento (sempre nessa ordem). Erros do banco (como o de
+-- horário ocupado, 23P01) sobem sem serem trocados.
+create or replace function public.finish_with_package(
+  p_appointment_id uuid,
+  p_customer_package_id uuid,
+  p_today date
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_shop uuid := public.current_barbershop_id();
+  v_pkg record;
+  v_appt record;
+  v_used integer;
+begin
+  if v_shop is null then raise exception 'Sem permissão'; end if;
+  if p_today is null or abs(p_today - current_date) > 1 then raise exception 'Data inválida'; end if;
+
+  select id, barbershop_id, customer_id, service_id, status, uses_total, price, expires_on
+  into v_pkg from customer_packages where id = p_customer_package_id for update;
+  if v_pkg.id is null or v_pkg.barbershop_id is distinct from v_shop then
+    raise exception 'Pacote não encontrado';
+  end if;
+
+  select id, barbershop_id, customer_id, service_id, status
+  into v_appt from appointments where id = p_appointment_id for update;
+  if v_appt.id is null or v_appt.barbershop_id is distinct from v_shop then
+    raise exception 'Atendimento não encontrado';
+  end if;
+
+  if v_appt.status not in ('solicitado', 'confirmado', 'a_caminho', 'em_andamento') then
+    raise exception 'Atendimento já encerrado';
+  end if;
+  if v_pkg.status <> 'ativo' then raise exception 'Pacote cancelado'; end if;
+  if v_pkg.expires_on is not null and p_today > v_pkg.expires_on then
+    raise exception 'Pacote vencido';
+  end if;
+  if v_appt.service_id is distinct from v_pkg.service_id then
+    raise exception 'Pacote de outro serviço';
+  end if;
+  if v_appt.customer_id is null or v_appt.customer_id is distinct from v_pkg.customer_id then
+    raise exception 'Pacote de outro cliente';
+  end if;
+
+  select count(*) into v_used
+  from appointments where customer_package_id = v_pkg.id and status = 'finalizado';
+  if v_used >= v_pkg.uses_total then raise exception 'Pacote sem saldo'; end if;
+
+  update appointments
+  set status = 'finalizado',
+      payment_method = 'pacote',
+      amount_paid = round(v_pkg.price / v_pkg.uses_total, 2),
+      customer_package_id = v_pkg.id
+  where id = v_appt.id;
+end;
+$$;
+
+-- Cancelar encerra o saldo; a devolução do dinheiro é combinada fora do sistema.
+create or replace function public.cancel_package(p_id uuid, p_today date)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_shop uuid := public.current_barbershop_id();
+begin
+  if v_shop is null or not public.is_owner() then raise exception 'Sem permissão'; end if;
+  if p_today is null or abs(p_today - current_date) > 1 then raise exception 'Data inválida'; end if;
+  update customer_packages
+  set status = 'cancelado', canceled_on = p_today
+  where id = p_id and barbershop_id = v_shop and status = 'ativo';
+  if not found then raise exception 'Pacote não encontrado'; end if;
+end;
+$$;
+
+revoke execute on function public.sell_package(uuid, uuid, text, date) from public, anon;
+grant execute on function public.sell_package(uuid, uuid, text, date) to authenticated;
+revoke execute on function public.finish_with_package(uuid, uuid, date) from public, anon;
+grant execute on function public.finish_with_package(uuid, uuid, date) to authenticated;
+revoke execute on function public.cancel_package(uuid, date) from public, anon;
+grant execute on function public.cancel_package(uuid, date) to authenticated;
+
+-- ============================================================================
 -- Endurecimento: a sessão de quem está logado fala direto com a API do banco,
 -- sem passar pelas telas. Cada um só escreve o que o app realmente escreve.
 -- Fica no fim do arquivo porque ajusta policies criadas acima.

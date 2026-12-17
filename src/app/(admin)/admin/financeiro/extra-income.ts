@@ -12,12 +12,15 @@ export type ExtraIncome = {
   salesOnCredit: number;
   debtsReceived: number;
   club: number;
+  /** Pacotes de serviços vendidos (entram pelo dia da venda). */
+  packages: number;
   total: number;
 };
 
 /**
- * Dinheiro que entra fora dos atendimentos: vendas, fiado recebido e
- * mensalidades do Clube, entre dois dias (fim exclusivo) no fuso da barbearia.
+ * Dinheiro que entra fora dos atendimentos: vendas, fiado recebido,
+ * mensalidades do Clube e pacotes vendidos, entre dois dias (fim exclusivo) no
+ * fuso da barbearia.
  */
 export async function extraIncome(
   supabase: Supabase,
@@ -27,10 +30,11 @@ export async function extraIncome(
 ): Promise<ExtraIncome> {
   const from = zonedDateTime(fromIso, "00:00", tz).toISOString();
   const to = zonedDateTime(toIsoExclusive, "00:00", tz).toISOString();
-  const [sales, debts, club] = await Promise.all([
+  const [sales, debts, club, packages] = await Promise.all([
     fetchAll((a, b) => supabase.from("sales").select("payment_method, total").gte("created_at", from).lt("created_at", to).order("id").range(a, b)),
     fetchAll((a, b) => supabase.from("debt_payments").select("payment_method, amount").gte("paid_on", fromIso).lt("paid_on", toIsoExclusive).order("id").range(a, b)),
     fetchAll((a, b) => supabase.from("club_payments").select("payment_method, amount").gte("paid_on", fromIso).lt("paid_on", toIsoExclusive).order("id").range(a, b)),
+    fetchAll((a, b) => supabase.from("customer_packages").select("payment_method, price").gte("purchased_on", fromIso).lt("purchased_on", toIsoExclusive).order("id").range(a, b)),
   ]);
 
   const byMethod: Record<CashMethod, number> = { dinheiro: 0, pix: 0, cartao: 0 };
@@ -53,13 +57,19 @@ export async function extraIncome(
     byMethod[c.payment_method] += Number(c.amount);
     clubTotal += Number(c.amount);
   }
+  let packagesTotal = 0;
+  for (const p of packages) {
+    byMethod[p.payment_method] += Number(p.price);
+    packagesTotal += Number(p.price);
+  }
   return {
     byMethod,
     sales: salesTotal,
     salesOnCredit,
     debtsReceived,
     club: clubTotal,
-    total: salesTotal + debtsReceived + clubTotal,
+    packages: packagesTotal,
+    total: salesTotal + debtsReceived + clubTotal + packagesTotal,
   };
 }
 

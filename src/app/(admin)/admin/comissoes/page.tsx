@@ -37,7 +37,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
         title="Comissões e metas"
         description={
           isOwner
-            ? "Defina a % de cada profissional sobre serviços e produtos. Atendimentos do Clube entram no repasse do Clube, não aqui."
+            ? "Defina a % de cada profissional sobre serviços e produtos. Atendimentos do Clube entram no repasse do Clube, não aqui. Sessões de pacote contam pelo valor por sessão (preço do pacote ÷ sessões), por isso o total pode diferir do dinheiro do mês: o pacote entra no caixa no dia da venda."
             : "Quanto você já fez no mês e a sua meta."
         }
         action={<MonthSwitcher path="/admin/comissoes" month={month} current={current} />}
