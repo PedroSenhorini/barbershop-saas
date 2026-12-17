@@ -38,25 +38,53 @@ const TONE: Record<BillingStatus, string> = {
 const date = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—";
 
+/** E-mail de cada conta (id -> e-mail). Só o Auth guarda o e-mail, então lê em páginas de 1000. */
+async function authEmails(admin: ReturnType<typeof createAdminClient>) {
+  const map = new Map<string, string>();
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    for (const u of data.users) if (u.email) map.set(u.id, u.email);
+    if (data.users.length < 1000) break;
+  }
+  return map;
+}
+
 export default async function SuperadminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ f?: string }>;
+  searchParams: Promise<{ f?: string; q?: string }>;
 }) {
   await requireSuperadmin();
-  const { f } = await searchParams;
+  const { f, q } = await searchParams;
   const filter = FILTERS.find((x) => x.key === f) ?? FILTERS[0];
+  const query = (q ?? "").trim().toLowerCase().slice(0, 100);
 
   const admin = createAdminClient();
-  const [{ data: shops }, { data: owners }] = await Promise.all([
+  const [{ data: shops }, { data: owners }, emailOf] = await Promise.all([
     admin.from("barbershops").select("*").order("created_at", { ascending: false }).throwOnError(),
-    admin.from("users").select("barbershop_id, full_name").eq("role", "owner").throwOnError(),
+    admin.from("users").select("id, barbershop_id, full_name").eq("role", "owner").throwOnError(),
+    authEmails(admin),
   ]);
-  const ownerOf = new Map((owners ?? []).map((o) => [o.barbershop_id, o.full_name]));
+  const ownerOf = new Map((owners ?? []).map((o) => [o.barbershop_id, o]));
 
-  const rows = (shops ?? []).map((shop) => ({ shop, status: billingStatus(shop) }));
+  const rows = (shops ?? []).map((shop) => {
+    const owner = ownerOf.get(shop.id);
+    return { shop, status: billingStatus(shop), owner: owner?.full_name, email: owner ? emailOf.get(owner.id) : undefined };
+  });
   const count = (pred: (s: BillingStatus) => boolean) => rows.filter((r) => pred(r.status)).length;
-  const visible = rows.filter((r) => filter.match(r.status));
+  // A busca olha o e-mail do dono, o nome da barbearia, o nome do dono e o código.
+  const matches = (r: (typeof rows)[number]) =>
+    !query ||
+    [r.email, r.shop.name, r.owner, r.shop.referral_code].some((v) => v?.toLowerCase().includes(query));
+  const visible = rows.filter((r) => filter.match(r.status) && matches(r));
+  const filterHref = (key: string, keepQuery = true) => {
+    const params = new URLSearchParams();
+    if (key !== "todas") params.set("f", key);
+    if (query && keepQuery) params.set("q", query);
+    const s = params.toString();
+    return s ? `/superadmin?${s}` : "/superadmin";
+  };
 
   return (
     <Page wide>
@@ -73,11 +101,29 @@ export default async function SuperadminPage({
         <Stat label="Suspensas" value={String(count((s) => s === "suspenso"))} tone="negative" />
       </div>
 
+      <form action="/superadmin" method="get" className="flex gap-2">
+        {filter.key !== "todas" && <input type="hidden" name="f" value={filter.key} />}
+        <input
+          name="q"
+          type="search"
+          defaultValue={query}
+          placeholder="Buscar por e-mail, barbearia, dono ou código"
+          className={fieldClass}
+          aria-label="Buscar barbearia"
+        />
+        <Button type="submit" className="h-11">Buscar</Button>
+        {query && (
+          <Link href={filterHref(filter.key, false)} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+            Limpar
+          </Link>
+        )}
+      </form>
+
       <div className="flex flex-wrap gap-1.5">
         {FILTERS.map((x) => (
           <Link
             key={x.key}
-            href={x.key === "todas" ? "/superadmin" : `/superadmin?f=${x.key}`}
+            href={filterHref(x.key)}
             className={cn(buttonVariants({ variant: x.key === filter.key ? "default" : "outline", size: "sm" }))}
           >
             {x.label}
@@ -86,14 +132,13 @@ export default async function SuperadminPage({
       </div>
 
       {visible.length === 0 ? (
-        <Empty>Nenhuma barbearia neste filtro.</Empty>
+        <Empty>{query ? "Nenhuma barbearia encontrada para essa busca." : "Nenhuma barbearia neste filtro."}</Empty>
       ) : (
         <div className="space-y-2">
-          {visible.map(({ shop, status }) => {
+          {visible.map(({ shop, status, owner, email }) => {
             const trialLeft = trialDaysLeft(shop);
             const paidLeft = paidDaysLeft(shop);
             const phone = shop.phone ? toWhatsAppNumber(shop.phone) : null;
-            const owner = ownerOf.get(shop.id);
             return (
               <Card key={shop.id} className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -102,6 +147,7 @@ export default async function SuperadminPage({
                     <p className="text-xs text-muted-foreground">
                       {owner ?? "Sem dono"} · código {shop.referral_code} · criada em {date(shop.created_at)}
                     </p>
+                    {email && <p className="truncate text-xs text-muted-foreground">{email}</p>}
                   </div>
                   <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", TONE[status])}>
                     {BILLING_LABEL[status]}
