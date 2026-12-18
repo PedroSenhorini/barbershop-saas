@@ -1865,3 +1865,22 @@ end;
 $$;
 revoke execute on function public.rate_limit_hit(text, integer, integer) from public, anon, authenticated;
 grant execute on function public.rate_limit_hit(text, integer, integer) to service_role;
+
+-- ============================================================================
+-- Sinal contra falta. A barbearia define o valor e a chave Pix; só quem já
+-- faltou paga (regra em src/lib/deposit.ts). Pix manual: o cliente manda o
+-- comprovante e a equipe marca "sinal recebido". O valor fica gravado no
+-- agendamento, para mudar o valor depois não alterar pedidos antigos.
+-- ============================================================================
+alter table public.barbershops add column if not exists deposit_amount numeric(10, 2);
+alter table public.barbershops add column if not exists pix_key text;
+alter table public.appointments add column if not exists deposit_amount numeric(10, 2);
+alter table public.appointments add column if not exists deposit_paid_at timestamptz;
+
+alter table public.barbershops drop constraint if exists barbershops_deposit_amount_check;
+alter table public.barbershops add constraint barbershops_deposit_amount_check
+  check (deposit_amount is null or deposit_amount >= 0);
+
+alter table public.appointments drop constraint if exists appointments_deposit_amount_check;
+alter table public.appointments add constraint appointments_deposit_amount_check
+  check (deposit_amount is null or deposit_amount >= 0);

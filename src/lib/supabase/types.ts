@@ -86,7 +86,10 @@ export type Barbershop = {
   meta_pixel_id: string | null;
   about: string | null;
   instagram: string | null;
-  plan: "teste" | "ativo" | "individual" | "duo" | "time" | "premium";
+  /** Sinal contra falta (R$); nulo ou 0 = desligado. Ver lib/deposit.ts. */
+  deposit_amount: number | null;
+  pix_key: string | null;
+  plan:"teste" | "ativo" | "individual" | "duo" | "time" | "premium";
   trial_ends_at: string | null;
   /** Fim do período pago; null = sem vencimento (legado ou ainda em teste). */
   paid_until: string | null;
@@ -144,6 +147,10 @@ export type Appointment = {
   customer_package_id: string | null;
   /** Lembrete da véspera já enviado pelo WhatsApp (cron). */
   reminder_sent_at: string | null;
+  /** Sinal exigido neste agendamento (R$), gravado na hora de agendar. */
+  deposit_amount: number | null;
+  /** Quando a equipe confirmou o Pix do sinal. */
+  deposit_paid_at: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
