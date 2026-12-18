@@ -8,6 +8,7 @@ import {
   AppointmentMenu,
   CustomerSignal,
   NextStepButton,
+  DepositTag,
   PaymentTag,
   type ChangeStatus,
   type ShopInfo,
@@ -136,6 +137,7 @@ function BoardCard({
       </div>
       <CustomerSignal a={a} />
       <PaymentTag a={a} />
+      <DepositTag a={a} />
       <NextStepButton
         a={a}
         shop={shop}

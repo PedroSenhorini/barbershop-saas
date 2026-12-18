@@ -31,6 +31,7 @@ import {
   CustomerSignal,
   INACTIVE,
   NextStepButton,
+  DepositTag,
   PaymentTag,
   STATUS_LABEL,
   STATUS_STYLE,
@@ -311,6 +312,7 @@ function AppointmentItem({
             </p>
             <CustomerSignal a={a} />
             <PaymentTag a={a} />
+            <DepositTag a={a} />
           </div>
           <AppointmentMenu a={a} shop={barbershop} dateIso={dateIso} onChangeStatus={onChangeStatus} />
         </div>

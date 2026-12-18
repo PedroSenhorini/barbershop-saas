@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import {
   Banknote,
   Car,
@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { markDepositPaid } from "./actions";
 import { formatCurrency, maskPhone } from "@/lib/format";
 import { formatDayLong, formatTime } from "@/lib/time";
 import {
@@ -100,6 +101,44 @@ export function CustomerSignal({ a }: { a: AppointmentWithRelations }) {
     </span>
   ) : (
     <span className="text-xs text-muted-foreground">Cliente ainda não confirmou</span>
+  );
+}
+
+/**
+ * Sinal contra falta (Pix manual): pendente até a equipe confirmar o comprovante.
+ * Some quando o agendamento já acabou sem atendimento (cancelado ou faltou).
+ */
+export function DepositTag({ a }: { a: AppointmentWithRelations }) {
+  const [pending, startPending] = useTransition();
+  const amount = Number(a.deposit_amount ?? 0);
+  if (!(amount > 0) || INACTIVE.includes(a.status)) return null;
+
+  if (a.deposit_paid_at) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+        <Check className="size-3.5" /> Sinal pago · {formatCurrency(amount)}
+      </span>
+    );
+  }
+  if (a.status === "finalizado") return null;
+
+  function markPaid() {
+    startPending(async () => {
+      const result = await markDepositPaid(a.id);
+      if ("error" in result) toast.error(result.error);
+      else toast.success("Sinal marcado como recebido");
+    });
+  }
+
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+      <span className="inline-flex items-center gap-1">
+        <Banknote className="size-3.5" /> Sinal {formatCurrency(amount)} pendente
+      </span>
+      <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={pending} onClick={markPaid}>
+        Sinal recebido
+      </Button>
+    </span>
   );
 }
 
@@ -249,6 +288,8 @@ function FinishButton({
             <p className="text-xs text-muted-foreground">
               {a.service ? `Preço do serviço: ${formatCurrency(price)}. ` : ""}
               Ajuste se teve desconto ou gorjeta.
+              {a.deposit_paid_at && Number(a.deposit_amount) > 0 &&
+                ` Sinal de ${formatCurrency(Number(a.deposit_amount))} já recebido por Pix: cobre só a diferença.`}
               {method === "fiado" && " Fica na lista de Fiado até o cliente pagar."}
               {method === "plano" && " Coberto pela assinatura: não entra no caixa."}
               {method === "pacote" && pkg && ` Usa 1 sessão de "${pkg.name}": o dinheiro já entrou na venda do pacote.`}

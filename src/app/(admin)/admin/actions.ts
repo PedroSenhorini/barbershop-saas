@@ -123,6 +123,34 @@ export async function finishWithPackage(appointmentId: string, customerPackageId
   return { success: true as const };
 }
 
+/**
+ * A equipe confirma que o Pix do sinal chegou. O painel só pode gravar
+ * deposit_paid_at (grant por coluna); o valor exigido é gravado pelo servidor
+ * no agendamento. RLS limita a agendamentos da própria barbearia.
+ */
+export async function markDepositPaid(appointmentId: string) {
+  const id = z.string().uuid().safeParse(appointmentId);
+  if (!id.success) return { error: "Agendamento inválido." };
+  const ctx = await getStaffContext();
+  if (!ctx) return { error: "Sessão expirada. Entre de novo." };
+
+  const { data, error } = await ctx.supabase
+    .from("appointments")
+    .update({ deposit_paid_at: new Date().toISOString() })
+    .eq("id", id.data)
+    .gt("deposit_amount", 0)
+    .is("deposit_paid_at", null)
+    .select("id");
+  if (error) {
+    console.error("[sinal] falha ao marcar recebimento:", error.message);
+    return { error: "Não foi possível marcar o sinal. Tente de novo." };
+  }
+  if (!data?.length) return { error: "Este agendamento não tem sinal pendente." };
+
+  revalidatePath("/admin");
+  return { success: true as const };
+}
+
 export async function getPanelSlots(
   serviceId: string,
   barberId: string | null,
