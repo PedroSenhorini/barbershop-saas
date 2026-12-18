@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Crown, HandCoins, ListOrdered, Percent, Repeat, Sparkles } from "lucide-react";
+import { Check, Crown, HandCoins, ListOrdered, Package, Percent, Repeat, ShieldAlert, Sparkles } from "lucide-react";
 import { CtaLink } from "@/components/landing/cta";
 import { Showcase, type ShowcaseItem } from "@/components/landing/showcase";
 import { TalcoMark } from "@/components/talco-mark";
@@ -67,6 +67,17 @@ const FEATURES = [
     icon: Sparkles,
     title: "Cashback e fidelidade",
     description: "Parte do que o cliente gasta volta como crédito para o próximo corte. Ele tem motivo para voltar.",
+  },
+  {
+    icon: Package,
+    title: "Pacotes de serviços",
+    description: "Venda 4 cortes pagos de uma vez. O sistema baixa uma sessão a cada atendimento e mostra quantas sobram.",
+  },
+  {
+    icon: ShieldAlert,
+    title: "Sinal contra falta",
+    description:
+      "Quem já faltou paga um sinal por Pix para garantir o horário. Você confirma quando o comprovante chegar.",
   },
   {
     icon: HandCoins,
@@ -220,7 +231,7 @@ export default function LandingPage() {
       <section className="border-t">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
           <p className={EYEBROW}>Para fazer o cliente voltar</p>
-          <h2 className={H2}>Clube, cashback, fiado e comissão, tudo no mesmo plano</h2>
+          <h2 className={H2}>Clube, pacotes, sinal contra falta e comissão, tudo no mesmo plano</h2>
           <ul className="mt-14 grid gap-x-16 sm:grid-cols-2">
             {FEATURES.map((feature) => (
               <li key={feature.title} className="flex gap-4 border-t border-foreground/15 py-7">
