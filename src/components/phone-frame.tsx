@@ -32,7 +32,7 @@ export function PhoneFrame({
         alt={alt}
         width={SHOT.width}
         height={SHOT.height}
-        sizes="250px"
+        sizes="(min-width: 640px) 300px, 290px"
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : "auto"}
         className="block h-auto w-full rounded-[1.95rem] transition-transform duration-500 ease-out group-hover/phone:scale-[1.02]"

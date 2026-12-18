@@ -5,6 +5,8 @@ import { Showcase, type ShowcaseItem } from "@/components/landing/showcase";
 import { TalcoMark } from "@/components/talco-mark";
 import { PhoneFrame } from "@/components/phone-frame";
 import { PricingSection } from "@/components/pricing-section";
+import { supportWhatsApp } from "@/lib/plan";
+import { whatsAppLink } from "@/lib/whatsapp";
 
 const STEPS = [
   {
@@ -105,6 +107,7 @@ const EYEBROW = "text-sm font-medium text-primary";
 const H2 = "mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
 
 export default function LandingPage() {
+  const support = supportWhatsApp();
   return (
     <div className="flex flex-1 flex-col">
       <header className="lp-header sticky top-0 z-40">
@@ -185,7 +188,7 @@ export default function LandingPage() {
                 eager
                 src="/landing/agenda.png"
                 alt="Agenda do dia no celular, com os horários, os clientes e o faturamento previsto"
-                className="max-w-[230px] sm:max-w-[260px]"
+                className="max-w-[240px] sm:max-w-[280px]"
               />
             </div>
           </div>
@@ -263,22 +266,57 @@ export default function LandingPage() {
       </section>
 
       <footer className="border-t">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-4 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-8">
-          <div className="flex items-center gap-2">
-            <TalcoMark className="size-5" />
-            <span className="font-medium text-foreground">Talco</span>
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 text-sm text-muted-foreground sm:grid-cols-[1.4fr_1fr_1fr] sm:px-8">
+          <div className="max-w-xs space-y-3">
+            <div className="flex items-center gap-2">
+              <TalcoMark className="size-6" />
+              <span className="text-base font-semibold text-foreground">Talco</span>
+            </div>
+            <p className="leading-relaxed">
+              Agenda online para barbearias, com confirmação pelo WhatsApp. Feita para quem trabalha pelo celular.
+            </p>
           </div>
-          <nav className="flex flex-wrap items-center gap-x-6" aria-label="Rodapé">
-            <a href="#planos" className="inline-flex min-h-11 items-center hover:text-foreground">
-              Planos
+
+          <nav aria-label="Rodapé" className="flex flex-col items-start">
+            <p className="mb-1 font-medium text-foreground">Produto</p>
+            <a href="#como-funciona" className="inline-flex min-h-11 items-center hover:text-foreground">
+              Como funciona
             </a>
+            <a href="#planos" className="inline-flex min-h-11 items-center hover:text-foreground">
+              Planos e valores
+            </a>
+            <Link href="/demo-barbearia" className="inline-flex min-h-11 items-center hover:text-foreground">
+              Ver como o cliente agenda
+            </Link>
+          </nav>
+
+          <div className="flex flex-col items-start">
+            <p className="mb-1 font-medium text-foreground">Conta</p>
+            <Link href="/cadastro" className="inline-flex min-h-11 items-center hover:text-foreground">
+              Criar minha agenda
+            </Link>
             <Link href="/login" className="inline-flex min-h-11 items-center hover:text-foreground">
               Entrar
             </Link>
+            {support && (
+              <a
+                href={whatsAppLink(support, "Olá! Tenho uma dúvida sobre o Talco.")}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center hover:text-foreground"
+              >
+                Falar no WhatsApp
+              </a>
+            )}
             <Link href="/privacidade" className="inline-flex min-h-11 items-center hover:text-foreground">
               Política de privacidade
             </Link>
-          </nav>
+          </div>
+        </div>
+        <div className="border-t">
+          <p className="mx-auto w-full max-w-6xl px-5 py-5 text-xs text-muted-foreground sm:px-8">
+            © {new Date().getFullYear()} Talco. Feito em Londrina, Paraná.
+          </p>
         </div>
       </footer>
     </div>

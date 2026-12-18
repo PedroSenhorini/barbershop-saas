@@ -45,7 +45,7 @@ export function Showcase({ items }: { items: ShowcaseItem[] }) {
         {items.map((item) => (
           <li key={item.title} className="space-y-6">
             <StepText item={item} active />
-            <PhoneFrame src={item.src} alt={item.alt} className="max-w-[240px]" />
+            <PhoneFrame src={item.src} alt={item.alt} className="max-w-[290px]" />
           </li>
         ))}
       </ol>
@@ -77,7 +77,7 @@ export function Showcase({ items }: { items: ShowcaseItem[] }) {
         <div className="relative">
           <div className="sticky top-[max(5rem,calc(50vh-18rem))] flex flex-col items-center gap-5">
             <div
-              className={cn(phoneFrameClass, "w-[min(260px,calc((100vh-12rem)*0.462))] max-w-none overflow-hidden")}
+              className={cn(phoneFrameClass, "w-[min(330px,calc((100vh-12rem)*0.462))] max-w-none overflow-hidden")}
               role="img"
               aria-label={items[active].alt}
             >
@@ -89,7 +89,7 @@ export function Showcase({ items }: { items: ShowcaseItem[] }) {
                     alt=""
                     aria-hidden
                     fill
-                    sizes="260px"
+                    sizes="330px"
                     className={cn(
                       "object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.65,0,0.35,1)]",
                       i > active ? "translate-y-full" : "translate-y-0",
