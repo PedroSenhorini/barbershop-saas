@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/components/action-form";
-import { staffAction, text } from "@/lib/action-utils";
+import { money, staffAction, text } from "@/lib/action-utils";
 
 export async function saveLoyaltySettings(_prev: FormState, formData: FormData): Promise<FormState> {
   const { error, ctx } = await staffAction(true);
@@ -22,6 +22,13 @@ export async function saveLoyaltySettings(_prev: FormState, formData: FormData):
 
   const about = text(formData, "about").slice(0, 600);
 
+  // Sinal contra falta: vazio ou 0 desliga. Sem chave Pix não há como cobrar.
+  const depositRaw = text(formData, "deposit");
+  const deposit = depositRaw ? money(formData, "deposit") : 0;
+  if (deposit === null || deposit < 0 || deposit > 500) return { error: "Sinal entre R$ 0 e R$ 500." };
+  const pixKey = text(formData, "pixKey").slice(0, 100);
+  if (deposit > 0 && !pixKey) return { error: "Informe a chave Pix para cobrar sinal." };
+
   const { data } = await ctx.supabase
     .from("barbershops")
     .update({
@@ -30,6 +37,8 @@ export async function saveLoyaltySettings(_prev: FormState, formData: FormData):
       meta_pixel_id: pixel || null,
       instagram: instagram || null,
       about: about || null,
+      deposit_amount: deposit > 0 ? Math.round(deposit * 100) / 100 : null,
+      pix_key: pixKey || null,
     })
     .eq("id", ctx.barbershop.id)
     .select("id");

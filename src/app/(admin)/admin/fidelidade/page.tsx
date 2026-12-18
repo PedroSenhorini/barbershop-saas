@@ -25,6 +25,22 @@ export default async function LoyaltyPage() {
         </Card>
 
         <Card className="space-y-3">
+          <h2 className="font-semibold">Sinal contra falta</h2>
+          <div className="space-y-1.5">
+            <Label htmlFor="deposit">Valor do sinal (R$)</Label>
+            <Input id="deposit" name="deposit" inputMode="decimal" placeholder="20,00" defaultValue={b.deposit_amount ? String(Number(b.deposit_amount)).replace(".", ",") : ""} className="h-11 w-32" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pixKey">Sua chave Pix</Label>
+            <Input id="pixKey" name="pixKey" maxLength={100} placeholder="CPF, e-mail, telefone ou chave aleatória" defaultValue={b.pix_key ?? ""} className="h-11" />
+            <p className="text-xs text-muted-foreground">
+              Só quem já faltou paga. Ao agendar, o cliente vê o valor e a sua chave Pix e manda o comprovante pelo WhatsApp;
+              você confirma no painel. Vazio ou 0 = desligado.
+            </p>
+          </div>
+        </Card>
+
+        <Card className="space-y-3">
           <h2 className="font-semibold">Avaliação no Google</h2>
           <div className="space-y-1.5">
             <Label htmlFor="google">Link para avaliar sua barbearia no Google</Label>
