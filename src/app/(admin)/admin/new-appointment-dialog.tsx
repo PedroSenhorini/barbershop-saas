@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { formatCurrency, formatDuration, maskPhone } from "@/lib/format";
 import type { BookableBarber, Slot } from "@/lib/availability";
 import type { Service } from "@/lib/supabase/types";
-import { createManualAppointment, getPanelSlots } from "./actions";
+import { createManualAppointment, getPanelSlots, searchCustomers, type CustomerHit } from "./actions";
 
 export function NewAppointmentDialog({
   dateIso,
@@ -41,6 +41,7 @@ export function NewAppointmentDialog({
   const [slot, setSlot] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [hits, setHits] = useState<CustomerHit[]>([]);
   const [loading, startLoading] = useTransition();
   const [saving, startSaving] = useTransition();
 
@@ -61,12 +62,39 @@ export function NewAppointmentDialog({
     });
   }
 
+  // Sugere clientes já cadastrados enquanto digita o nome. Escolher um preenche
+  // o telefone, que é o que liga o agendamento ao cadastro (pacote, clube, cashback).
+  // Só busca enquanto o telefone está vazio: com telefone preenchido já está ligado.
+  useEffect(() => {
+    const text = name.trim();
+    if (!open || text.length < 2 || phone.length > 0) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const found = await searchCustomers(text);
+      if (!cancelled) setHits(found);
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [name, phone, open]);
+
+  // Resultado antigo some sozinho quando a busca deixa de valer (telefone preenchido, nome curto).
+  const visibleHits = open && name.trim().length >= 2 && phone.length === 0 ? hits : [];
+
+  function pickCustomer(hit: CustomerHit) {
+    setName(hit.name);
+    setPhone(hit.phone);
+    setHits([]);
+  }
+
   function handleOpenChange(next: boolean) {
     setOpen(next);
     if (next) {
       setDate(dateIso);
       setName("");
       setPhone("");
+      setHits([]);
       refreshSlots({ date: dateIso });
     }
   }
@@ -221,7 +249,29 @@ export function NewAppointmentDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="na-name">Nome do cliente</Label>
-            <Input id="na-name" className="h-11 text-base" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input
+              id="na-name"
+              className="h-11 text-base"
+              autoComplete="off"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            {visibleHits.length > 0 && (
+              <ul className="overflow-hidden rounded-lg border" aria-label="Clientes já cadastrados">
+                {visibleHits.map((hit) => (
+                  <li key={hit.id} className="border-b last:border-b-0">
+                    <button
+                      type="button"
+                      onClick={() => pickCustomer(hit)}
+                      className="flex min-h-11 w-full items-center justify-between gap-3 px-3 text-left text-sm hover:bg-muted"
+                    >
+                      <span className="truncate font-medium">{hit.name}</span>
+                      <span className="shrink-0 text-muted-foreground">{maskPhone(hit.phone)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="na-phone">WhatsApp (opcional)</Label>

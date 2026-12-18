@@ -156,6 +156,41 @@ export async function getPanelSlots(
   }
 }
 
+export type CustomerHit = { id: string; name: string; phone: string };
+
+// Sugestões de clientes já cadastrados ao digitar o nome no novo agendamento.
+// O cadastro é ligado pelo telefone; escolher a sugestão preenche o telefone e
+// assim o atendimento enxerga pacote, clube e cashback do cliente.
+export async function searchCustomers(query: string): Promise<CustomerHit[]> {
+  const ctx = await getStaffContext();
+  if (!ctx) return [];
+  const text = query.trim().slice(0, 60);
+  if (text.length < 2) return [];
+
+  // Escapa o que o ilike e o filtro or() tratam como sintaxe.
+  const safe = text.replace(/[\\%_,()]/g, " ").trim();
+  if (safe.length < 2) return [];
+  const digits = onlyDigits(text);
+
+  try {
+    let q = ctx.supabase
+      .from("customers")
+      .select("id, name, phone")
+      .eq("barbershop_id", ctx.barbershop.id)
+      .order("name")
+      .limit(5);
+    q =
+      digits.length >= 4
+        ? q.or(`name.ilike.%${safe}%,phone.ilike.%${digits}%`)
+        : q.ilike("name", `%${safe}%`);
+    const { data } = await q.throwOnError();
+    return (data ?? []) as CustomerHit[];
+  } catch (err) {
+    console.error("[clientes] falha na busca:", err);
+    return [];
+  }
+}
+
 const manualSchema = z.object({
   serviceId: z.string().uuid(),
   barberId: z.string().uuid().nullable(),
