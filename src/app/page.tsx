@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Check, Crown, HandCoins, ListOrdered, Percent, Repeat, Scissors, Sparkles } from "lucide-react";
+import { Check, Crown, HandCoins, ListOrdered, Percent, Repeat, Sparkles } from "lucide-react";
 import { CtaLink } from "@/components/landing/cta";
 import { Showcase, type ShowcaseItem } from "@/components/landing/showcase";
+import { TalcoMark } from "@/components/talco-mark";
 import { PhoneFrame } from "@/components/phone-frame";
 import { PricingSection } from "@/components/pricing-section";
 
@@ -98,7 +99,7 @@ export default function LandingPage() {
       <header className="lp-header sticky top-0 z-40">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-8">
           <Link href="/" className="flex min-h-11 items-center gap-2" aria-label="Talco, página inicial">
-            <Scissors className="size-5 text-primary" aria-hidden />
+            <TalcoMark className="size-7" />
             <span className="text-lg font-semibold tracking-tight">Talco</span>
           </Link>
           <nav className="flex items-center gap-1 sm:gap-2" aria-label="Principal">
@@ -253,7 +254,7 @@ export default function LandingPage() {
       <footer className="border-t">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-4 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-8">
           <div className="flex items-center gap-2">
-            <Scissors className="size-4 text-primary" aria-hidden />
+            <TalcoMark className="size-5" />
             <span className="font-medium text-foreground">Talco</span>
           </div>
           <nav className="flex flex-wrap items-center gap-x-6" aria-label="Rodapé">

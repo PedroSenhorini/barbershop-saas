@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Clock, LogOut, Scissors, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Clock, LogOut, ShieldCheck } from "lucide-react";
+import { TalcoMark } from "@/components/talco-mark";
 import { ThemeToggleButton } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
@@ -31,7 +32,7 @@ export default async function AdminLayout({
     <div className="flex min-h-dvh bg-muted/20">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-background p-4 md:flex">
         <div className="mb-6 flex items-center gap-2 pl-2">
-          <Scissors className="size-5 shrink-0 text-primary" />
+          <TalcoMark className="size-6" />
           <span className="min-w-0 flex-1 truncate font-semibold">{barbershop.name}</span>
           <ThemeToggleButton />
         </div>
@@ -66,7 +67,7 @@ export default async function AdminLayout({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-background/95 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
           <div className="flex min-w-0 items-center gap-2">
-            <Scissors className="size-5 shrink-0 text-primary" />
+            <TalcoMark className="size-6" />
             <span className="truncate font-semibold">{barbershop.name}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">

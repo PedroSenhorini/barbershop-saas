@@ -2,11 +2,12 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Loader2, MailCheck, Scissors } from "lucide-react";
+import { Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Honeypot, Turnstile } from "@/components/anti-spam";
+import { TalcoMark } from "@/components/talco-mark";
 import { ResendConfirmation } from "@/components/resend-confirmation";
 import { maskPhone } from "@/lib/format";
 import { signUp } from "./actions";
@@ -48,9 +49,7 @@ export function SignUpForm({ referralCode, referrerName }: { referralCode: strin
     <div className="flex min-h-dvh items-start justify-center bg-muted/30 px-4 py-10 sm:items-center">
       <div className="w-full max-w-sm space-y-6">
         <div className="space-y-2 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Scissors className="size-6" />
-          </div>
+          <TalcoMark className="mx-auto size-14" />
           <h1 className="text-2xl font-semibold">Crie sua agenda online</h1>
           <p className="text-sm text-muted-foreground">
             Em 1 minuto você tem um link para seus clientes agendarem sozinhos.

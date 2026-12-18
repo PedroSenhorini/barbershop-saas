@@ -2,9 +2,10 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { Loader2, Scissors } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TalcoMark } from "@/components/talco-mark";
 import { Label } from "@/components/ui/label";
 import { ResendConfirmation } from "@/components/resend-confirmation";
 import { signIn } from "./actions";
@@ -19,9 +20,7 @@ export function LoginForm({ confirmed }: { confirmed: boolean }) {
     <div className="flex min-h-dvh items-center justify-center bg-muted/30 px-4">
       <div className="w-full max-w-sm space-y-6">
         <div className="space-y-2 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Scissors className="size-6" />
-          </div>
+          <TalcoMark className="mx-auto size-14" />
           <h1 className="text-2xl font-semibold">Entrar no painel</h1>
           {confirmed && (
             <p role="status" className="text-sm text-muted-foreground">
