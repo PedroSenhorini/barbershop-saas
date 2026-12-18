@@ -27,8 +27,9 @@ import { cn } from "@/lib/utils";
 import { formatCurrency, formatDuration, initials, maskPhone } from "@/lib/format";
 import { formatDayLong, formatDayShort } from "@/lib/time";
 import { customerNoticeMessage, whatsAppLink, whatsAppShareLink } from "@/lib/whatsapp";
-import type { BookableBarber, Slot } from "@/lib/availability";
+import type { BookableBarber, BookingDeposit, Slot } from "@/lib/availability";
 import type { Service } from "@/lib/supabase/types";
+import { DepositBlock } from "../deposit-block";
 import { createAppointment, getSlots } from "./actions";
 import { ShopAbout, ShopHero, type ShowcaseShop } from "./shop-showcase";
 
@@ -90,6 +91,8 @@ export function BookingFlow({
   const [customer, setCustomer] = useState(readSavedCustomer);
   const [assignedBarberId, setAssignedBarberId] = useState<string | null>(null);
   const [publicToken, setPublicToken] = useState<string | null>(null);
+  // Sinal contra falta: só vem preenchido para quem já faltou (ver lib/deposit.ts).
+  const [deposit, setDeposit] = useState<BookingDeposit | null>(null);
   const [loadingSlots, startLoadingSlots] = useTransition();
   const [saving, startSaving] = useTransition();
 
@@ -164,6 +167,7 @@ export function BookingFlow({
       }
       setAssignedBarberId(result.barberId);
       setPublicToken(result.publicToken);
+      setDeposit(result.deposit);
       // Pixel da Meta (se a barbearia configurou): conta o agendamento.
       (window as { fbq?: (...args: unknown[]) => void }).fbq?.("track", "Schedule");
       setStep("success");
@@ -454,6 +458,14 @@ export function BookingFlow({
                 barberName={selectedBarber?.full_name}
               />
             </div>
+            {deposit && (
+              <DepositBlock
+                amount={deposit.amount}
+                pixKey={deposit.pixKey}
+                barbershopPhone={barbershop.phone}
+                customerName={customer.name}
+              />
+            )}
             {publicToken && <PersonalLink token={publicToken} />}
             <Button
               variant="ghost"
@@ -464,6 +476,7 @@ export function BookingFlow({
                 setBarberPicked(false);
                 setAssignedBarberId(null);
                 setPublicToken(null);
+                setDeposit(null);
                 setStep("service");
               }}
             >

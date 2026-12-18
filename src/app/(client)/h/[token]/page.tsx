@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { dateIsoInZone, formatDayLong, formatTime } from "@/lib/time";
 import { whatsAppLink } from "@/lib/whatsapp";
 import type { AppointmentStatus } from "@/lib/supabase/types";
+import { DepositBlock } from "../../deposit-block";
 import { CustomerActions } from "./customer-actions";
 import { FeedbackForm } from "./feedback-form";
 
@@ -23,6 +24,7 @@ type Shop = {
   timezone: string;
   slug: string;
   google_review_url: string | null;
+  pix_key: string | null;
 };
 
 async function loadAppointment(token: string) {
@@ -31,7 +33,7 @@ async function loadAppointment(token: string) {
   const { data } = await createAdminClient()
     .from("appointments")
     .select(
-      "id, status, scheduled_at, ends_at, customer_name, customer_confirmed_at, service:services(name), barber:users(full_name), barbershop:barbershops(name, phone, address, timezone, slug, google_review_url)",
+      "id, status, scheduled_at, ends_at, customer_name, customer_confirmed_at, deposit_amount, deposit_paid_at, service:services(name), barber:users(full_name), barbershop:barbershops(name, phone, address, timezone, slug, google_review_url, pix_key)",
     )
     .eq("public_token", token)
     .maybeSingle().throwOnError();
@@ -104,6 +106,7 @@ export default async function CustomerAppointmentPage({
     ["solicitado", "confirmado", "a_caminho"].includes(appt.status) && beforeStart;
   const ended = appt.status === "cancelado" || appt.status === "faltou" || appt.status === "finalizado";
 
+  const depositAmount = Number(appt.deposit_amount ?? 0);
   const copy = STATUS_COPY[appt.status];
   const firstName = appt.customer_name.trim().split(/\s+/)[0];
   const feedback =
@@ -145,6 +148,24 @@ export default async function CustomerAppointmentPage({
             </p>
           </div>
         </div>
+
+        {depositAmount > 0 && ["solicitado", "confirmado"].includes(appt.status) && (
+          appt.deposit_paid_at ? (
+            <div className="flex items-start gap-3 rounded-xl bg-muted/60 p-4">
+              <CheckCircle2 className="size-6 text-emerald-600 dark:text-emerald-400" />
+              <p className="font-medium">Sinal recebido. Obrigado!</p>
+            </div>
+          ) : (
+            shop.pix_key && (
+              <DepositBlock
+                amount={depositAmount}
+                pixKey={shop.pix_key}
+                barbershopPhone={shop.phone}
+                customerName={appt.customer_name}
+              />
+            )
+          )
+        )}
 
         <CustomerActions
           token={token}
