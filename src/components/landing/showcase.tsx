@@ -60,7 +60,7 @@ export function Showcase({ items }: { items: ShowcaseItem[] }) {
                 steps.current[i] = el;
               }}
               data-index={i}
-              className="flex min-h-[72vh] items-center first:min-h-[56vh] last:min-h-[56vh]"
+              className="flex min-h-[44vh] items-center first:min-h-[40vh] last:min-h-[40vh]"
             >
               <div
                 className={cn(

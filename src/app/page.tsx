@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, Check, Link2, MessageCircle, Scissors, Smartphone, Users, Wallet } from "lucide-react";
+import { Check, Crown, HandCoins, ListOrdered, Percent, Repeat, Scissors, Sparkles } from "lucide-react";
 import { CtaLink } from "@/components/landing/cta";
 import { Showcase, type ShowcaseItem } from "@/components/landing/showcase";
 import { PhoneFrame } from "@/components/phone-frame";
@@ -48,14 +48,6 @@ const SHOWCASE: ShowcaseItem[] = [
   },
   {
     eyebrow: "Para você",
-    title: "Cada cliente na sua etapa",
-    description:
-      "Novos, confirmados, a caminho, atendendo. Quando o cliente toca no link e avisa que está a caminho, o cartão dele muda de coluna sozinho.",
-    src: "/landing/quadro.png",
-    alt: "Quadro do dia com os clientes separados por etapa do atendimento",
-  },
-  {
-    eyebrow: "Para você",
     title: "Caixa do dia, sem planilha",
     description:
       "Veja quanto entrou em dinheiro, Pix e cartão, confira a gaveta no fim do dia e acompanhe os gastos do mês.",
@@ -66,34 +58,34 @@ const SHOWCASE: ShowcaseItem[] = [
 
 const FEATURES = [
   {
-    icon: Smartphone,
-    title: "Feito para o celular",
-    description: "Você gerencia a agenda inteira pelo celular, entre um corte e outro.",
+    icon: Crown,
+    title: "Clube de assinatura",
+    description: "Crie planos mensais, veja quem está em dia e quando vence cada assinatura, com o repasse de cada barbeiro.",
   },
   {
-    icon: CalendarCheck,
-    title: "Sem horário duplicado",
-    description: "O sistema só mostra horários livres e respeita seu intervalo de almoço.",
+    icon: Sparkles,
+    title: "Cashback e fidelidade",
+    description: "Parte do que o cliente gasta volta como crédito para o próximo corte. Ele tem motivo para voltar.",
   },
   {
-    icon: MessageCircle,
-    title: "Confirmação pelo WhatsApp",
-    description: "Mensagens prontas de confirmação e lembrete, enviadas do seu próprio número.",
+    icon: HandCoins,
+    title: "Fiado sem caderninho",
+    description: "Anote quem ficou devendo e quanto, e dê baixa quando o cliente pagar.",
   },
   {
-    icon: Users,
-    title: "Equipe",
-    description: "O cliente escolhe o barbeiro e cada um vê a própria agenda.",
+    icon: Percent,
+    title: "Comissão e metas",
+    description: "Veja quanto cada barbeiro ganhou no mês e acompanhe a meta da equipe, sem fazer conta.",
   },
   {
-    icon: Wallet,
-    title: "Faturamento do dia",
-    description: "Veja quanto está previsto e quanto já entrou em cada dia.",
+    icon: ListOrdered,
+    title: "Lista de espera",
+    description: "Surgiu uma vaga? Avise quem estava esperando em um toque.",
   },
   {
-    icon: Link2,
-    title: "Encaixes",
-    description: "Cliente ligou ou chegou sem marcar? Lance o horário em segundos.",
+    icon: Repeat,
+    title: "Horários fixos",
+    description: "Cliente que vem sempre no mesmo dia e hora já fica reservado, sem remarcar toda semana.",
   },
 ];
 
@@ -226,8 +218,8 @@ export default function LandingPage() {
 
       <section className="border-t">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
-          <p className={EYEBROW}>O que vem junto</p>
-          <h2 className={H2}>Tudo o que a agenda de uma barbearia precisa</h2>
+          <p className={EYEBROW}>Para fazer o cliente voltar</p>
+          <h2 className={H2}>Clube, cashback, fiado e comissão, tudo no mesmo plano</h2>
           <ul className="mt-14 grid gap-x-16 sm:grid-cols-2">
             {FEATURES.map((feature) => (
               <li key={feature.title} className="flex gap-4 border-t border-foreground/15 py-7">
