@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { depositRequired } from "@/lib/deposit";
 import { hoursForDate } from "@/lib/hours";
 import { computeFreeSlots, type Slot } from "@/lib/slots";
 import type { AppointmentStatus, Barbershop, Service } from "@/lib/supabase/types";
@@ -125,7 +126,12 @@ export type BookingInput = {
   replacingAppointmentId?: string;
 };
 
-type BookingResult = { id: string; barberId: string; publicToken: string } | { error: string };
+/** Sinal exigido de quem já faltou (ver lib/deposit.ts); null = nada a pagar. */
+export type BookingDeposit = { amount: number; pixKey: string };
+
+type BookingResult =
+  | { id: string; barberId: string; publicToken: string; deposit: BookingDeposit | null }
+  | { error: string };
 
 export async function bookAppointment(input: BookingInput): Promise<BookingResult> {
   // Se uma leitura falhar, não agenda: sem ela, bloqueios e o limite por
@@ -144,7 +150,7 @@ async function book(input: BookingInput): Promise<BookingResult> {
   const [{ data: barbershop }, { data: service }] = await Promise.all([
     supabase
       .from("barbershops")
-      .select("id, timezone, weekly_hours, active")
+      .select("id, timezone, weekly_hours, active, deposit_amount, pix_key")
       .eq("id", input.barbershopId)
       .maybeSingle().throwOnError(),
     supabase
@@ -195,6 +201,24 @@ async function book(input: BookingInput): Promise<BookingResult> {
     return { error: "Esse horário acabou de ser ocupado. Escolha outro, por favor." };
   }
 
+  // Sinal contra falta: só no site público e só de quem já faltou nesta barbearia.
+  let deposit: BookingDeposit | null = null;
+  if (!input.fromPanel && Number(barbershop.deposit_amount ?? 0) > 0 && barbershop.pix_key?.trim()) {
+    const { count: noShows } = await supabase
+      .from("appointments")
+      .select("id", { count: "exact", head: true })
+      .eq("barbershop_id", barbershop.id)
+      .eq("customer_phone", input.customerPhone)
+      .eq("status", "faltou")
+      .throwOnError();
+    const amount = depositRequired({
+      depositAmount: barbershop.deposit_amount,
+      pixKey: barbershop.pix_key,
+      priorNoShows: noShows ?? 0,
+    });
+    if (amount !== null) deposit = { amount, pixKey: barbershop.pix_key.trim() };
+  }
+
   const barberId = input.barberId ?? slot.barberIds[0];
   const { data, error } = await supabase
     .from("appointments")
@@ -211,6 +235,7 @@ async function book(input: BookingInput): Promise<BookingResult> {
       status: input.status,
       series_id: input.seriesId ?? null,
       source: input.source ?? null,
+      deposit_amount: deposit?.amount ?? null,
     })
     .select("id, public_token")
     .single();
@@ -223,5 +248,5 @@ async function book(input: BookingInput): Promise<BookingResult> {
     return { error: "Não foi possível salvar o agendamento. Tente novamente." };
   }
 
-  return { id: data.id, barberId, publicToken: data.public_token };
+  return { id: data.id, barberId, publicToken: data.public_token, deposit };
 }

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { bookAppointment, computeAvailability, type Slot } from "@/lib/availability";
+import { bookAppointment, computeAvailability, type BookingDeposit, type Slot } from "@/lib/availability";
 import { onlyDigits } from "@/lib/format";
 import { isValidDateIso } from "@/lib/time";
 import { normalizeSource } from "@/lib/labels";
@@ -74,10 +74,13 @@ export type CreateAppointmentInput = z.input<typeof createAppointmentSchema> & {
 
 export async function createAppointment(
   input: CreateAppointmentInput,
-): Promise<{ success: true; barberId: string; publicToken: string } | { error: string }> {
+): Promise<
+  | { success: true; barberId: string; publicToken: string; deposit: BookingDeposit | null }
+  | { error: string }
+> {
   // Robô: finge sucesso e não grava nada. Sem token, a tela de sucesso não
   // mostra o link de acompanhamento.
-  if (input.website) return { success: true, barberId: input.barberId ?? "", publicToken: "" };
+  if (input.website) return { success: true, barberId: input.barberId ?? "", publicToken: "", deposit: null };
 
   const parsed = createAppointmentSchema.safeParse(input);
   if (!parsed.success) {
@@ -96,5 +99,10 @@ export async function createAppointment(
     source: normalizeSource(input.source),
   });
   if ("error" in result) return result;
-  return { success: true, barberId: result.barberId, publicToken: result.publicToken };
+  return {
+    success: true,
+    barberId: result.barberId,
+    publicToken: result.publicToken,
+    deposit: result.deposit,
+  };
 }
