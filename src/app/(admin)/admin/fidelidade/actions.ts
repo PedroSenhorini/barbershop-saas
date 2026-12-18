@@ -29,7 +29,7 @@ export async function saveLoyaltySettings(_prev: FormState, formData: FormData):
   const pixKey = text(formData, "pixKey").slice(0, 100);
   if (deposit > 0 && !pixKey) return { error: "Informe a chave Pix para cobrar sinal." };
 
-  const { data } = await ctx.supabase
+  const { data, error: updateError } = await ctx.supabase
     .from("barbershops")
     .update({
       cashback_percent: Math.round(cashback * 100) / 100,
@@ -42,6 +42,7 @@ export async function saveLoyaltySettings(_prev: FormState, formData: FormData):
     })
     .eq("id", ctx.barbershop.id)
     .select("id");
+  if (updateError) console.error("[fidelidade] falha ao salvar:", updateError.message);
   if (!data?.length) return { error: "Não foi possível salvar." };
 
   revalidatePath("/admin/fidelidade");

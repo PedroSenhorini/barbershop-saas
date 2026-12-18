@@ -1884,3 +1884,9 @@ alter table public.barbershops add constraint barbershops_deposit_amount_check
 alter table public.appointments drop constraint if exists appointments_deposit_amount_check;
 alter table public.appointments add constraint appointments_deposit_amount_check
   check (deposit_amount is null or deposit_amount >= 0);
+
+-- O painel só altera colunas liberadas (ver os grants acima). O dono configura o
+-- sinal; a equipe marca o recebimento. O valor exigido no agendamento
+-- (appointments.deposit_amount) só é gravado pelo servidor, nunca pelo painel.
+grant update (deposit_amount, pix_key) on public.barbershops to authenticated;
+grant update (deposit_paid_at) on public.appointments to authenticated;
