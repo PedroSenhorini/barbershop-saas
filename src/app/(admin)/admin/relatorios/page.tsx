@@ -6,6 +6,7 @@ import { fetchAll } from "@/lib/customer-data";
 import { formatMonth, isValidMonthIso, monthRange } from "@/lib/finance";
 import { formatCurrency } from "@/lib/format";
 import { sourceLabel } from "@/lib/labels";
+import { MIN_SAMPLE, noShowStats, noShowsByMonth, reminderComparison, type NoShowRow } from "@/lib/no-shows";
 import {
   capacityMinutes,
   countBySource,
@@ -23,6 +24,8 @@ type ApptRow = {
   ends_at: string;
   status: string;
   source: string | null;
+  reminder_sent_at: string | null;
+  reminder_today_sent_at: string | null;
   payment_method: PaymentMethod | null;
   amount_paid: number | null;
   service: { id: string; name: string; price: number } | null;
@@ -49,7 +52,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     fetchAll<ApptRow>((from, to) =>
       supabase
         .from("appointments")
-        .select("scheduled_at, ends_at, status, source, payment_method, amount_paid, service:services(id, name, price)")
+        .select("scheduled_at, ends_at, status, source, reminder_sent_at, reminder_today_sent_at, payment_method, amount_paid, service:services(id, name, price)")
         .neq("status", "cancelado")
         .gte("scheduled_at", fromTs)
         .lt("scheduled_at", toTs)
@@ -95,6 +98,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const services = topServices(monthFinished);
   const sources = countBySource(monthRows.filter((a) => a.status !== "faltou"));
   const noShows = monthRows.filter((a) => a.status === "faltou").length;
+
+  // Faltas: base = atendimentos que já acabaram (finalizado + faltou) nos 6 meses.
+  const noShowRows: NoShowRow[] = rows.map((a) => ({
+    month: monthOf(a.scheduled_at),
+    status: a.status,
+    reminded: Boolean(a.reminder_sent_at || a.reminder_today_sent_at),
+    price: Number(a.service?.price ?? 0),
+  }));
+  const missByMonth = noShowsByMonth(months, noShowRows);
+  const missThisMonth = noShowStats(noShowRows.filter((r) => r.month === month));
+  const comparison = reminderComparison(noShowRows);
+  const maxRate = Math.max(1, ...missByMonth.map((m) => m.rate ?? 0));
 
   // Mês atual: ocupação só até hoje, para não comparar com dias que ainda vão vir.
   const capacityEnd = month === current ? today : last;
@@ -161,6 +176,67 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <p className="text-xs text-muted-foreground">
           Serviços feitos (inclui o que ficou no fiado) + produtos vendidos + mensalidades do Clube recebidas + pacotes
           vendidos. Atendimentos pelo plano do Clube ou por pacote não somam de novo.
+        </p>
+      </Section>
+
+      <Section title="Faltas">
+        {missThisMonth.total === 0 ? (
+          <Empty>Nenhum atendimento encerrado neste mês ainda.</Empty>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            <Stat
+              label="Taxa de faltas"
+              value={missThisMonth.rate === null ? "—" : `${missThisMonth.rate}%`}
+              hint={`${missThisMonth.missed} de ${missThisMonth.total}`}
+              tone={missThisMonth.rate !== null && missThisMonth.rate >= 15 ? "negative" : undefined}
+            />
+            <Stat label="Faltas" value={String(missThisMonth.missed)} />
+            <Stat label="Deixou de ganhar" value={formatCurrency(missThisMonth.lost)} hint="preço dos serviços" />
+          </div>
+        )}
+        <List>
+          {missByMonth.map((m) => (
+            <BarRow
+              key={m.month}
+              label={formatMonth(m.month)}
+              value={m.rate ?? 0}
+              max={maxRate}
+              display={m.rate === null ? "—" : `${m.rate}%`}
+              highlight={m.month === month}
+              hint={m.total > 0 ? `${m.missed} falta(s) em ${m.total} atendimentos` : undefined}
+            />
+          ))}
+        </List>
+        <List>
+          {comparison.enough ? (
+            <>
+              <BarRow
+                label="Clientes lembrados"
+                value={comparison.reminded.rate ?? 0}
+                max={Math.max(1, comparison.reminded.rate ?? 0, comparison.notReminded.rate ?? 0)}
+                display={`${comparison.reminded.rate}%`}
+                highlight
+                hint={`${comparison.reminded.missed} falta(s) em ${comparison.reminded.total} atendimentos`}
+              />
+              <BarRow
+                label="Sem lembrete"
+                value={comparison.notReminded.rate ?? 0}
+                max={Math.max(1, comparison.reminded.rate ?? 0, comparison.notReminded.rate ?? 0)}
+                display={`${comparison.notReminded.rate}%`}
+                hint={`${comparison.notReminded.missed} falta(s) em ${comparison.notReminded.total} atendimentos`}
+              />
+            </>
+          ) : (
+            <li className="px-4 py-3 text-sm text-muted-foreground">
+              Ainda há poucos atendimentos para comparar quem foi lembrado com quem não foi (precisa de {MIN_SAMPLE} de
+              cada lado nos últimos 6 meses). Use a fila Lembrar clientes e marque as faltas na agenda.
+            </li>
+          )}
+        </List>
+        <p className="text-xs text-muted-foreground">
+          Falta = horário que passou e foi marcado como &ldquo;Cliente faltou&rdquo; na agenda; se a equipe não marca, a taxa fica
+          menor que a real. Cancelado não conta. A comparação é um indicativo, não prova: quem agenda em cima da hora não
+          recebe lembrete e costuma ir.
         </p>
       </Section>
 
