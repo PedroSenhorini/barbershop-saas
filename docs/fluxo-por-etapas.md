@@ -1,4 +1,7 @@
-# Fluxo por etapas para cada atualização
+# Fluxo de verificação de cada atualização
+
+Este documento é o passo a passo de **uma** alteração. O avanço do sistema
+inteiro, em etapas e porcentagem, está em `docs/roadmap.md` (`npm run progresso`).
 
 Use este roteiro em toda mudança no Talco. Cada etapa tem um comando para o
 terminal (PowerShell, na pasta do projeto) e um prompt para colar no Claude.
@@ -100,6 +103,9 @@ Dados reais (agendamento de amanhã, cliente sumido) só aparecem com
 barbearia real. Registre como "falta ver com dado real".
 
 ## Etapa 9. Registrar e decidir o próximo passo
+
+Marque no `docs/roadmap.md` o que fechou (só o que está no ar e conferido) e
+rode `npm run progresso` para ver o novo percentual.
 
 Prompt:
 > Registre no vault (Agenda-barbearias.md) o que foi feito, o que foi

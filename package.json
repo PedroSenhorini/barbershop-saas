@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:whatsapp": "tsx scripts/whatsapp-e2e/run.mts",
-    "etapas": "node scripts/etapas.mjs"
+    "etapas": "node scripts/etapas.mjs",
+    "progresso": "node scripts/progresso.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
