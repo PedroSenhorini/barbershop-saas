@@ -82,7 +82,7 @@ desativada e sem trabalho manual desorganizado.
 - [x] Indicação ("indique e ganhe")
 - [ ] Hospedagem comercial (o plano Hobby da Vercel proíbe uso comercial)
 - [ ] Acesso ao superadmin testado logado
-- [ ] Oferta de piloto decidida (fundador, plano grátis pequeno ou só o teste)
+- [x] Oferta de piloto decidida (fundador, plano grátis pequeno ou só o teste)
 - [ ] Primeiro pagamento por Pix registrado no painel
 
 ## Etapa 6. Segurança, qualidade e legal
