@@ -36,18 +36,21 @@ Prompt:
 
 ## Etapa 4. Verificação local (tudo precisa passar)
 
+Um comando roda tudo, na ordem, e para na primeira falha:
+
 ```powershell
-npx tsc --noEmit
-npx eslint src
-npx vitest run
-npm run build
+npm run etapas            # git, tsc, eslint, vitest e build
+npm run etapas -- 4       # só os testes
+npm run etapas -- 2 4     # do tsc até os testes (sem o build lento)
+npm run etapas -- lista   # mostra as etapas
 ```
 
-O `npm run build` é obrigatório: tipos, lint e testes não pegam erro de
-empacotamento do Next (já derrubou um deploy).
+O build é obrigatório antes do push: tipos, lint e testes não pegam erro de
+empacotamento do Next (já derrubou um deploy). No fim ele diz "pronto para
+commit" ou "NÃO PRONTO".
 
 Prompt (se algo falhar):
-> Falhou na etapa 4. Saída: <cole>. Ache a causa raiz antes de corrigir.
+> Falhou na etapa <n>. Saída: <cole>. Ache a causa raiz antes de corrigir.
 
 ## Etapa 5. Commit (sem Claude como coautor)
 

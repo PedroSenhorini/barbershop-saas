@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:whatsapp": "tsx scripts/whatsapp-e2e/run.mts"
+    "test:whatsapp": "tsx scripts/whatsapp-e2e/run.mts",
+    "etapas": "node scripts/etapas.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
