@@ -5,6 +5,7 @@ import { Card, List, Page, PageHeader, Section } from "@/components/page-ui";
 import { buttonVariants } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { SOURCES } from "@/lib/labels";
+import { instagramBio, sourceLink } from "@/lib/promo-guide";
 import { qrSvg } from "@/lib/qr";
 import { getSiteUrl } from "@/lib/site-url";
 import { whatsAppShareLink } from "@/lib/whatsapp";
@@ -62,6 +63,56 @@ export default async function SharePage() {
           </div>
         </div>
       </Card>
+
+      <Section title="Onde colocar o seu link">
+        <p className="text-sm text-muted-foreground">
+          É o que mais traz cliente novo: quem procura barbearia no Google ou olha o seu Instagram já cai na agenda.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Card className="space-y-3">
+            <h3 className="font-semibold">Instagram</h3>
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+              <li>No seu perfil, toque em <strong>Editar perfil</strong>.</li>
+              <li>Toque em <strong>Links</strong> e depois em <strong>Adicionar link externo</strong>.</li>
+              <li>Cole o link abaixo e salve. Se já tiver outros links, o Instagram aceita até 5.</li>
+              <li>Na bio, use a frase pronta abaixo para chamar o cliente para o link.</li>
+            </ol>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs">
+                <span className="min-w-0 flex-1 truncate">{sourceLink(bookingUrl, "instagram").replace(/^https?:\/\//, "")}</span>
+                <CopyButton text={sourceLink(bookingUrl, "instagram")} label="Link" />
+              </div>
+              <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs">
+                <span className="min-w-0 flex-1">{instagramBio(barbershop.name)}</span>
+                <CopyButton text={instagramBio(barbershop.name)} label="Bio" />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="space-y-3">
+            <h3 className="font-semibold">Google (Maps e Pesquisa)</h3>
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+              <li>
+                Procure a sua barbearia no Google. Se ela ainda não aparece, crie o{" "}
+                <strong>Perfil da Empresa</strong> e faça a verificação que o Google pedir; sem ela o link não vale.
+              </li>
+              <li>Abra o perfil, entre em <strong>Editar perfil</strong> e procure o campo de <strong>agendamento</strong> (link para marcar horário).</li>
+              <li>Cole o link abaixo. O Google só aceita um link por endereço de site, e a edição pode levar um tempo para aprovar.</li>
+              <li>Se o campo de agendamento não aparecer, ponha o link no campo do <strong>site</strong>.</li>
+            </ol>
+            <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs">
+              <span className="min-w-0 flex-1 truncate">{sourceLink(bookingUrl, "google").replace(/^https?:\/\//, "")}</span>
+              <CopyButton text={sourceLink(bookingUrl, "google")} label="Link" />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              As telas do Google mudam de tempos em tempos; o nome exato do campo pode variar.
+            </p>
+          </Card>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Os links acima já levam a origem: em Relatórios você vê quantos agendamentos vieram do Instagram e do Google.
+        </p>
+      </Section>
 
       <Section title="Um link para cada canal">
         <p className="text-sm text-muted-foreground">
