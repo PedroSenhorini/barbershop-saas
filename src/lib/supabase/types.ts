@@ -419,6 +419,18 @@ type Table<Row, Required extends keyof Row> = {
   Relationships: [];
 };
 
+/** Aparelho de alguém da equipe que recebe o aviso de pedido novo (Web Push). */
+export type PushSubscriptionRow = {
+  id: string;
+  user_id: string;
+  barbershop_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent: string | null;
+  created_at: string;
+};
+
 /** Pagamento do sistema (assinatura da barbearia); só a service role lê e grava. */
 export type SystemPayment = {
   id: string;
@@ -519,6 +531,7 @@ export type Database = {
         Update: Partial<Pick<Customer, "name" | "notes" | "tags" | "last_contacted_at">>;
         Relationships: [];
       };
+      push_subscriptions: Table<PushSubscriptionRow, "user_id" | "barbershop_id" | "endpoint" | "p256dh" | "auth">;
       time_blocks: Table<TimeBlock, "barbershop_id" | "starts_at" | "ends_at">;
       waitlist_entries: Table<WaitlistEntry, "barbershop_id" | "customer_name" | "customer_phone">;
       sales: Table<Sale, "barbershop_id" | "payment_method" | "subtotal" | "total">;

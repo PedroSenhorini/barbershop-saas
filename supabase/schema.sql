@@ -1890,3 +1890,41 @@ alter table public.appointments add constraint appointments_deposit_amount_check
 -- (appointments.deposit_amount) só é gravado pelo servidor, nunca pelo painel.
 grant update (deposit_amount, pix_key) on public.barbershops to authenticated;
 grant update (deposit_paid_at) on public.appointments to authenticated;
+
+-- ============================================================================
+-- Aviso de pedido novo no celular (Web Push). Cada linha é um aparelho de uma
+-- pessoa da equipe. Cada um vê, cria e apaga só os próprios aparelhos; o envio
+-- usa a service role (lê as inscrições da barbearia inteira). Ver src/lib/push.ts.
+-- ============================================================================
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users (id) on delete cascade,
+  barbershop_id uuid not null references public.barbershops (id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  user_agent text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists push_subscriptions_barbershop_idx
+  on public.push_subscriptions (barbershop_id);
+
+alter table public.push_subscriptions enable row level security;
+
+drop policy if exists "Equipe ve os proprios aparelhos" on public.push_subscriptions;
+create policy "Equipe ve os proprios aparelhos"
+  on public.push_subscriptions for select to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists "Equipe cadastra o proprio aparelho" on public.push_subscriptions;
+create policy "Equipe cadastra o proprio aparelho"
+  on public.push_subscriptions for insert to authenticated
+  with check (user_id = auth.uid() and barbershop_id = public.current_barbershop_id());
+
+drop policy if exists "Equipe remove o proprio aparelho" on public.push_subscriptions;
+create policy "Equipe remove o proprio aparelho"
+  on public.push_subscriptions for delete to authenticated
+  using (user_id = auth.uid());
+
+grant select, insert, delete on public.push_subscriptions to authenticated;
