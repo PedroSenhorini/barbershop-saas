@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import { buildBookingPush, pickRecipients, whenLabel } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -27,7 +27,7 @@ function configured(): boolean {
   // O "subject" do VAPID é o endereço do site, nunca um e-mail pessoal.
   const site = process.env.NEXT_PUBLIC_SITE_URL;
   const subject = site?.startsWith("https://") ? site : "https://talco.vercel.app";
-  webpush.setVapidDetails(subject, publicKey, privateKey);
+  setVapidDetails(subject, publicKey, privateKey);
   return true;
 }
 
@@ -38,7 +38,7 @@ async function deliver(devices: Device[], payload: string): Promise<number> {
   await Promise.allSettled(
     devices.map(async (device) => {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
           payload,
           { TTL: 60 * 60, timeout: 8000 },
