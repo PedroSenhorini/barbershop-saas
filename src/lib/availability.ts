@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { depositRequired } from "@/lib/deposit";
 import { hoursForDate } from "@/lib/hours";
+import { notifyNewBooking } from "@/lib/push-send";
 import { computeFreeSlots, type Slot } from "@/lib/slots";
 import type { AppointmentStatus, Barbershop, Service } from "@/lib/supabase/types";
 import { addDaysIso, dateIsoInZone, zonedDateTime } from "@/lib/time";
@@ -246,6 +247,19 @@ async function book(input: BookingInput): Promise<BookingResult> {
       return { error: "Esse horário acabou de ser ocupado. Escolha outro, por favor." };
     }
     return { error: "Não foi possível salvar o agendamento. Tente novamente." };
+  }
+
+  // Avisa a equipe no celular. Só pedidos do site e do robô: quem lança um
+  // encaixe no painel já sabe. Nunca falha o agendamento (ver push-send.ts).
+  if (!input.fromPanel) {
+    notifyNewBooking({
+      barbershopId: barbershop.id,
+      barberId,
+      customerName: input.customerName,
+      serviceId: service.id,
+      scheduledAt: slot.iso,
+      timezone: barbershop.timezone,
+    });
   }
 
   return { id: data.id, barberId, publicToken: data.public_token, deposit };

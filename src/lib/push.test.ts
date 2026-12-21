@@ -1,5 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { buildBookingPush, pickRecipients } from "./push";
+import { buildBookingPush, pickRecipients, whenLabel } from "./push";
+
+const TZ = "America/Sao_Paulo";
+// 21/12/2026 10:00 em Brasília.
+const NOW = new Date("2026-12-21T13:00:00Z").getTime();
+
+describe("whenLabel", () => {
+  it("diz 'hoje' para o mesmo dia no fuso da barbearia", () => {
+    expect(whenLabel("2026-12-21T18:00:00Z", TZ, NOW)).toBe("hoje às 15:00");
+  });
+
+  it("diz 'amanhã' para o dia seguinte", () => {
+    expect(whenLabel("2026-12-22T12:30:00Z", TZ, NOW)).toBe("amanhã às 09:30");
+  });
+
+  it("usa o dia da semana e a data para os outros dias", () => {
+    expect(whenLabel("2026-12-24T18:00:00Z", TZ, NOW)).toBe("qui, 24/12 às 15:00");
+  });
+
+  it("respeita o fuso: 01:00 UTC ainda é o dia anterior em Brasília", () => {
+    expect(whenLabel("2026-12-22T01:00:00Z", TZ, NOW)).toBe("hoje às 22:00");
+  });
+});
 
 const staff = [
   { id: "dono", role: "owner" },

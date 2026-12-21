@@ -3,7 +3,22 @@
  * o envio de verdade fica em `push-send.ts`.
  */
 
+import { addDaysIso, dateIsoInZone, formatDayShort, formatTime } from "@/lib/time";
+
 export type PushStaff = { id: string; role: string };
+
+/** "hoje às 15:00", "amanhã às 09:30" ou "qui, 24/12 às 15:00", no fuso da barbearia. */
+export function whenLabel(scheduledAt: string, timeZone: string, now: number = Date.now()): string {
+  const at = new Date(scheduledAt);
+  const day = dateIsoInZone(at, timeZone);
+  const today = dateIsoInZone(new Date(now), timeZone);
+  const time = formatTime(at, timeZone);
+  if (day === today) return `hoje às ${time}`;
+  if (day === addDaysIso(today, 1)) return `amanhã às ${time}`;
+  const { weekday } = formatDayShort(day);
+  const [, month, date] = day.split("-");
+  return `${weekday}, ${date}/${month} às ${time}`;
+}
 
 /** Quem recebe: o dono e o barbeiro que ficou com o horário, sem repetir. */
 export function pickRecipients(staff: PushStaff[], barberId: string): string[] {
