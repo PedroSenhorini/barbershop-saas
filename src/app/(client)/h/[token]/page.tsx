@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CalendarClock, Car, CheckCircle2, Clock, MessageCircle, Scissors, XCircle } from "lucide-react";
+import { CalendarClock, CalendarPlus, Car, CheckCircle2, Clock, MessageCircle, Scissors, XCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -182,6 +182,15 @@ export default async function CustomerAppointmentPage({
         )}
 
         <div className="mt-auto space-y-2">
+          {canCancel && (
+            <a
+              href={`/h/${token}/calendario`}
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 w-full gap-2 text-base")}
+            >
+              <CalendarPlus className="size-5" />
+              Adicionar à agenda do celular
+            </a>
+          )}
           {ended && (
             <a
               href={`/${shop.slug}`}

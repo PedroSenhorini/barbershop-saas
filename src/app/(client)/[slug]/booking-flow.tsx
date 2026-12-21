@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import {
   Bell,
+  CalendarPlus,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -467,6 +468,15 @@ export function BookingFlow({
               />
             )}
             {publicToken && <PersonalLink token={publicToken} />}
+            {publicToken && (
+              <a
+                href={`/h/${publicToken}/calendario`}
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 w-full gap-2 text-base")}
+              >
+                <CalendarPlus className="size-5" />
+                Adicionar à agenda do celular
+              </a>
+            )}
             <Button
               variant="ghost"
               onClick={() => {
