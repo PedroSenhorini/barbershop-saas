@@ -27,7 +27,9 @@ begin
       -- nome,               slug,                 telefone,        endereço,                                                         instagram
       ('Cartolas Barber',    'cartolas-barber',    '5543998638112', null::text,                                                       'cartolasbarber'),
       ('Barbearia Prado',    'barbearia-prado',    '554398391230',  null::text,                                                       'barbeariaprado'),
-      ('Junqueira''s Barbearia', 'junqueiras-barbearia', '5543996041109', null::text,                                                  'junqueirasbarbearia')
+      ('Junqueira''s Barbearia', 'junqueiras-barbearia', '5543996041109', null::text,                                                  'junqueirasbarbearia'),
+      ('Leo Santos Barbearia', 'leo-santos-barbearia', '5543998441995', 'R. Serafim Nunes Diniz, 498 — Centro, Ibiporã/PR',           'leo.santosbarbearia'),
+      ('Barbearia GS',        'barbearia-gs',       '5543998659756', 'Av. Interventor Manoel Ribas, 540 — Centro, Rolândia/PR',       'barbeariags9')
       -- ('Nome do Lead', 'slug-do-lead', '5543900000000', 'Rua X, 123 — Bairro, Cidade/PR', 'instagram_do_lead'),
     ) as l (name, slug, phone, address, instagram)
   loop
