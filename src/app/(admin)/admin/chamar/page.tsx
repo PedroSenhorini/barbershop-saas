@@ -1,4 +1,5 @@
-import { daysSince, msDaysAgo } from "@/lib/time";
+import { daysSince } from "@/lib/time";
+import { callQueue, COOLDOWN_DAYS } from "@/lib/win-back";
 import Link from "next/link";
 import { Empty, List, Page, PageHeader, Section } from "@/components/page-ui";
 import { requireStaff } from "@/lib/auth";
@@ -9,20 +10,13 @@ import { getSiteUrl } from "@/lib/site-url";
 import { comeBackMessage, whatsAppLink } from "@/lib/whatsapp";
 import { ContactButton } from "./contact-button";
 
-/** Depois de chamado, o cliente sai da fila por este tempo. */
-const COOLDOWN_DAYS = 14;
-
 export default async function CallBackPage() {
   const { supabase, barbershop } = await requireStaff();
   const [rows, siteUrl] = await Promise.all([loadCustomerRows(supabase), getSiteUrl()]);
   const bookingUrl = `${siteUrl}/${barbershop.slug}?origem=whatsapp`;
-  const cutoff = msDaysAgo(COOLDOWN_DAYS);
 
   const gone = rows.filter((r) => r.insight.status === "sumido");
-  const queue = gone
-    .filter((r) => !r.customer.last_contacted_at || new Date(r.customer.last_contacted_at).getTime() < cutoff)
-    // Quem sumiu há menos tempo primeiro: é quem mais volta quando chamado.
-    .sort((a, b) => a.insight.daysOverdue - b.insight.daysOverdue);
+  const queue = callQueue(rows);
   const recent = gone.filter((r) => !queue.includes(r));
 
   return (

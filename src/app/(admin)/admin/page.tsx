@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { getBookableBarbers } from "@/lib/availability";
 import { getSiteUrl } from "@/lib/site-url";
@@ -7,6 +8,7 @@ import { Agenda } from "./agenda";
 import { DaySwitcher } from "./day-switcher";
 import { InstallAppCard } from "./install-app-card";
 import { packageOptionsFor } from "./pacotes/data";
+import { LostRevenueCard } from "./lost-revenue-card";
 import { ShareLinkCard, WelcomeCard } from "./onboarding-cards";
 
 export default async function AgendaPage({
@@ -67,6 +69,12 @@ export default async function AgendaPage({
         <WelcomeCard bookingUrl={bookingUrl} barbershopName={barbershop.name} />
       ) : (
         <InstallAppCard />
+      )}
+
+      {isOwner && !showWelcome && (
+        <Suspense fallback={null}>
+          <LostRevenueCard supabase={supabase} />
+        </Suspense>
       )}
 
       <DaySwitcher
