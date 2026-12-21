@@ -68,7 +68,7 @@ aparece quando o barbeiro pesquisa.
 - [x] Imagem do QR para status e stories
 - [x] Página inicial com planos, preços e botão de WhatsApp
 - [ ] Compartilhar a imagem e escanear o QR testados no celular
-- [ ] Guia dentro do Divulgar para pôr o link no Google e no Instagram
+- [x] Guia dentro do Divulgar para pôr o link no Google e no Instagram
 - [ ] Conteúdo de comparação para aparecer em buscas (concorrentes dominam o Google)
 - [ ] Nome definitivo escolhido e consulta ao INPI feita
 
