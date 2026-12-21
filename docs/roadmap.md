@@ -69,7 +69,7 @@ aparece quando o barbeiro pesquisa.
 - [x] Página inicial com planos, preços e botão de WhatsApp
 - [ ] Compartilhar a imagem e escanear o QR testados no celular
 - [x] Guia dentro do Divulgar para pôr o link no Google e no Instagram
-- [ ] Conteúdo de comparação para aparecer em buscas (concorrentes dominam o Google)
+- [x] Conteúdo de comparação para aparecer em buscas (concorrentes dominam o Google)
 - [ ] Nome definitivo escolhido e consulta ao INPI feita
 
 ## Etapa 5. Cobrança e negócio
