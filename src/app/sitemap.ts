@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { COMPETITORS } from "@/lib/competitors";
 import { getSiteUrl } from "@/lib/site-url";
 
 /**
@@ -7,5 +8,6 @@ import { getSiteUrl } from "@/lib/site-url";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = await getSiteUrl();
-  return ["", "/cadastro", "/demo-barbearia", "/privacidade"].map((path) => ({ url: `${base}${path}` }));
+  const paths = ["", "/cadastro", "/demo-barbearia", "/privacidade", "/comparar", ...COMPETITORS.map((c) => `/comparar/${c.slug}`)];
+  return paths.map((path) => ({ url: `${base}${path}` }));
 }

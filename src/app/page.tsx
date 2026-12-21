@@ -288,6 +288,9 @@ export default function LandingPage() {
             <Link href="/demo-barbearia" className="inline-flex min-h-11 items-center hover:text-foreground">
               Ver como o cliente agenda
             </Link>
+            <Link href="/comparar" className="inline-flex min-h-11 items-center hover:text-foreground">
+              Comparar com outros sistemas
+            </Link>
           </nav>
 
           <div className="flex flex-col items-start">
