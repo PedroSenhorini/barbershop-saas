@@ -9,6 +9,7 @@ import { qrSvg } from "@/lib/qr";
 import { getSiteUrl } from "@/lib/site-url";
 import { whatsAppShareLink } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
+import { StoryImageButton } from "./story-image-button";
 
 export default async function SharePage() {
   const { barbershop } = await requireStaff();
@@ -39,6 +40,7 @@ export default async function SharePage() {
                 <Printer className="size-4" />
                 Pôster para imprimir
               </Link>
+              <StoryImageButton slug={barbershop.slug} />
               <a
                 href={svgDataUrl}
                 download={`qr-${barbershop.slug}.svg`}
