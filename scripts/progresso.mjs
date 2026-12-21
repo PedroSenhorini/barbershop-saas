@@ -12,6 +12,7 @@ const text = readFileSync(new URL("../docs/roadmap.md", import.meta.url), "utf8"
 const showMissing = process.argv.includes("falta");
 
 const stages = [];
+let inGoal = false;
 for (const line of text.split("\n")) {
   const heading = /^## (Etapa \d+\..*)$/.exec(line);
   if (heading) {
@@ -21,7 +22,17 @@ for (const line of text.split("\n")) {
   const current = stages[stages.length - 1];
   if (!current) continue;
   const goal = /^\*\*Conclusão:\*\* (.*)$/.exec(line);
-  if (goal) current.goal = goal[1];
+  if (goal) {
+    current.goal = goal[1];
+    inGoal = true;
+    continue;
+  }
+  // O texto da conclusão quebra em várias linhas, até a linha em branco.
+  if (inGoal) {
+    if (line.trim() === "") inGoal = false;
+    else current.goal += " " + line.trim();
+    continue;
+  }
   const item = /^- \[( |x)\] (.*)$/.exec(line);
   if (!item) continue;
   current.total += 1;
