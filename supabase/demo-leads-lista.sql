@@ -31,7 +31,9 @@ begin
       ('Leo Santos Barbearia', 'leo-santos-barbearia', '5543998441995', 'R. Serafim Nunes Diniz, 498 — Centro, Ibiporã/PR',           'leo.santosbarbearia'),
       ('Barbearia GS',        'barbearia-gs',       '5543998659756', 'Av. Interventor Manoel Ribas, 540 — Centro, Rolândia/PR',       'barbeariags9'),
       ('Menchão Barbearia',   'menchao-barbearia',  '5543996131431', 'R. Santos Dumont, 1145 — Centro, Rolândia/PR',                  'menchaobarbearia'),
-      ('Gutina Barber',       'gutina-barber',      '5543998200154', 'R. Willie Davids, 1450 — Centro, Rolândia/PR',                  'gutinabarber')
+      ('Gutina Barber',       'gutina-barber',      '5543998200154', 'R. Willie Davids, 1450 — Centro, Rolândia/PR',                  'gutinabarber'),
+      ('Big Barbearia',       'big-barbearia',      '5543998464636', 'Av. Saul Elkind, 3319 — Londrina/PR',                           'bigbarbearia'),
+      ('Barbearia Zona Sul',  'barbearia-zona-sul', '5543984449236', 'R. Vitória-Régia, 235 — Ouro Branco, Londrina/PR',              'barbearia.zonasul')
       -- ('Nome do Lead', 'slug-do-lead', '5543900000000', 'Rua X, 123 — Bairro, Cidade/PR', 'instagram_do_lead'),
     ) as l (name, slug, phone, address, instagram)
   loop
