@@ -1,11 +1,18 @@
 import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
-import { canSendRemindersAt, REMINDER_GAP_MS, reminderWindow } from "@/lib/agent/limits";
+import {
+  canSendRemindersAt,
+  REMINDER_GAP_MS,
+  reminderWindow,
+  SAME_DAY_MIN_AGE_MS,
+  todayReminderWindow,
+} from "@/lib/agent/limits";
 import { sendAndRecord } from "@/lib/agent/run";
 import { upsertConversation } from "@/lib/agent/store";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { REMINDER_COLUMN, reminderStamp } from "@/lib/reminder-queue";
 import { dateIsoInZone, formatDayLong, formatTime } from "@/lib/time";
-import { reminderMessage, toWhatsAppNumber } from "@/lib/whatsapp";
+import { reminderMessage, todayReminderMessage, toWhatsAppNumber } from "@/lib/whatsapp";
 
 /**
  * Lembrete da véspera pelo WhatsApp (Cron da Vercel, uma vez por dia; ver
@@ -71,64 +78,75 @@ export async function GET(request: NextRequest) {
         return { shop: conn.barbershop_id, sent: 0, skipped: "fora do horário (21h–8h)" };
       }
 
-      const { from, to } = reminderWindow(now.getTime(), shop.timezone);
-      const { data: appts, error: apptsError } = await admin
-        .from("appointments")
-        .select("id, customer_name, customer_phone, scheduled_at, public_token, service:services(name), barber:users(full_name)")
-        .eq("barbershop_id", conn.barbershop_id)
-        .in("status", ["solicitado", "confirmado"])
-        .is("reminder_sent_at", null)
-        .gte("scheduled_at", from.toISOString())
-        .lt("scheduled_at", to.toISOString())
-        .order("scheduled_at")
-        .limit(100);
-      // Sem lançar: a falha de uma barbearia não pode parar as outras.
-      if (apptsError) {
-        console.error(`[lembretes] falha ao ler a agenda de ${conn.barbershop_id}:`, apptsError.message);
-        return { shop: conn.barbershop_id, sent: 0, skipped: "erro ao ler a agenda" };
-      }
-
+      // Duas passadas, nesta ordem: o lembrete do dia (urgente) e o da véspera.
       let sent = 0;
-      for (const appt of appts ?? []) {
-        if (Date.now() > deadline) break;
-        // Reserva o envio antes de mandar: duas execuções do cron ao mesmo
-        // tempo não lembram o mesmo cliente duas vezes.
-        const { data: claimed } = await admin
+      let failed = false;
+      for (const day of ["today", "tomorrow"] as const) {
+        const column = REMINDER_COLUMN[day];
+        const w =
+          day === "tomorrow"
+            ? reminderWindow(now.getTime(), shop.timezone)
+            : todayReminderWindow(now.getTime(), shop.timezone);
+        let query = admin
           .from("appointments")
-          .update({ reminder_sent_at: new Date().toISOString() })
-          .eq("id", appt.id)
-          .is("reminder_sent_at", null)
-          .select("id");
-        if (!claimed?.length) continue;
-
-        const phone = toWhatsAppNumber(appt.customer_phone);
-        const conversation = await upsertConversation(conn.barbershop_id, {
-          remoteJid: `${phone}@s.whatsapp.net`,
-          phone,
-          pushName: appt.customer_name,
-        });
-        const text = reminderMessage({
-          customerName: appt.customer_name,
-          serviceName: (appt.service as { name: string } | null)?.name ?? "seu atendimento",
-          dayLabel: formatDayLong(dateIsoInZone(new Date(appt.scheduled_at), shop.timezone)),
-          timeLabel: formatTime(appt.scheduled_at, shop.timezone),
-          barbershopName: shop.name,
-          barberName: (appt.barber as { full_name: string } | null)?.full_name,
-          customerLink: `${siteUrl}/h/${appt.public_token}`,
-        });
-        const result = conversation
-          ? await sendAndRecord(conn.instance_name, conversation, text, "agente")
-          : ({ ok: false, error: "conversa" } as const);
-
-        if (result.ok) sent += 1;
-        else {
-          // Falhou: devolve para a próxima execução tentar de novo.
-          await admin.from("appointments").update({ reminder_sent_at: null }).eq("id", appt.id);
-          console.error(`[lembretes] falha ao enviar ${appt.id}:`, result.error);
+          .select("id, customer_name, customer_phone, scheduled_at, public_token, service:services(name), barber:users(full_name)")
+          .eq("barbershop_id", conn.barbershop_id)
+          .in("status", ["solicitado", "confirmado"])
+          .is(column, null)
+          .gte("scheduled_at", w.from.toISOString())
+          .lt("scheduled_at", w.to.toISOString());
+        // Quem acabou de marcar não precisa do lembrete do dia.
+        if (day === "today") query = query.lt("created_at", new Date(now.getTime() - SAME_DAY_MIN_AGE_MS).toISOString());
+        const { data: appts, error: apptsError } = await query.order("scheduled_at").limit(100);
+        // Sem lançar: a falha de uma barbearia não pode parar as outras.
+        if (apptsError) {
+          console.error(`[lembretes] falha ao ler a agenda (${day}) de ${conn.barbershop_id}:`, apptsError.message);
+          failed = true;
+          continue;
         }
-        await sleep(REMINDER_GAP_MS);
+
+        for (const appt of appts ?? []) {
+          if (Date.now() > deadline) break;
+          // Reserva o envio antes de mandar: duas execuções do cron ao mesmo
+          // tempo não lembram o mesmo cliente duas vezes.
+          const { data: claimed } = await admin
+            .from("appointments")
+            .update(reminderStamp(day, new Date().toISOString()))
+            .eq("id", appt.id)
+            .is(column, null)
+            .select("id");
+          if (!claimed?.length) continue;
+
+          const phone = toWhatsAppNumber(appt.customer_phone);
+          const conversation = await upsertConversation(conn.barbershop_id, {
+            remoteJid: `${phone}@s.whatsapp.net`,
+            phone,
+            pushName: appt.customer_name,
+          });
+          const compose = day === "today" ? todayReminderMessage : reminderMessage;
+          const text = compose({
+            customerName: appt.customer_name,
+            serviceName: (appt.service as { name: string } | null)?.name ?? "seu atendimento",
+            dayLabel: formatDayLong(dateIsoInZone(new Date(appt.scheduled_at), shop.timezone)),
+            timeLabel: formatTime(appt.scheduled_at, shop.timezone),
+            barbershopName: shop.name,
+            barberName: (appt.barber as { full_name: string } | null)?.full_name,
+            customerLink: `${siteUrl}/h/${appt.public_token}`,
+          });
+          const result = conversation
+            ? await sendAndRecord(conn.instance_name, conversation, text, "agente")
+            : ({ ok: false, error: "conversa" } as const);
+
+          if (result.ok) sent += 1;
+          else {
+            // Falhou: devolve para a próxima execução tentar de novo.
+            await admin.from("appointments").update(reminderStamp(day, null)).eq("id", appt.id);
+            console.error(`[lembretes] falha ao enviar ${appt.id}:`, result.error);
+          }
+          await sleep(REMINDER_GAP_MS);
+        }
       }
-      return { shop: conn.barbershop_id, sent };
+      return failed ? { shop: conn.barbershop_id, sent, skipped: "erro ao ler a agenda" } : { shop: conn.barbershop_id, sent };
     }),
   );
 

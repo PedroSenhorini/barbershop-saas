@@ -147,6 +147,8 @@ export type Appointment = {
   customer_package_id: string | null;
   /** Lembrete da véspera já enviado pelo WhatsApp (cron). */
   reminder_sent_at: string | null;
+  /** Lembrete do dia do horário já enviado (cron ou fila manual). */
+  reminder_today_sent_at: string | null;
   /** Sinal exigido neste agendamento (R$), gravado na hora de agendar. */
   deposit_amount: number | null;
   /** Quando a equipe confirmou o Pix do sinal. */

@@ -51,6 +51,14 @@ export function reminderMessage(a: AppointmentMessage) {
   return `Olá, ${firstName(a.customerName)}! Passando para lembrar do seu horário na ${a.barbershopName}: ${a.serviceName}, ${a.dayLabel} às ${a.timeLabel}.\n\n${action}`;
 }
 
+/** Segundo lembrete, no dia do horário: curto e direto, com saída para quem não vai. */
+export function todayReminderMessage(a: AppointmentMessage) {
+  const action = a.customerLink
+    ? `Se não conseguir vir, avise pelo link para liberar o horário:\n${a.customerLink}`
+    : "Se não conseguir vir, é só avisar por aqui.";
+  return `Olá, ${firstName(a.customerName)}! Seu horário é hoje às ${a.timeLabel} na ${a.barbershopName}: ${a.serviceName}.\n\n${action}`;
+}
+
 export function declineMessage(a: AppointmentMessage) {
   return `Olá, ${firstName(a.customerName)}! Infelizmente não conseguimos atender ${a.dayLabel} às ${a.timeLabel}. Quer escolher outro horário?`;
 }

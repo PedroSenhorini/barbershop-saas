@@ -1928,3 +1928,10 @@ create policy "Equipe remove o proprio aparelho"
   using (user_id = auth.uid());
 
 grant select, insert, delete on public.push_subscriptions to authenticated;
+
+-- Segundo lembrete, no dia do horário (cron /api/cron/lembretes e fila
+-- /admin/lembrar): marca o envio para não mandar duas vezes.
+alter table public.appointments add column if not exists reminder_today_sent_at timestamptz;
+create index if not exists appointments_reminder_today_pending_idx
+  on public.appointments (scheduled_at)
+  where reminder_today_sent_at is null and status in ('solicitado', 'confirmado');

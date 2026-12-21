@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { staffAction, UUID_RE } from "@/lib/action-utils";
+import { REMINDER_COLUMN, reminderStamp, type ReminderDay } from "@/lib/reminder-queue";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -12,9 +13,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * gravação usa a chave de servidor, depois de confirmar com a sessão da pessoa
  * (que só enxerga a própria barbearia) que o agendamento é dela.
  */
-export async function markReminded(appointmentId: string) {
+export async function markReminded(appointmentId: string, day: ReminderDay = "tomorrow") {
   const { error, ctx } = await staffAction();
   if (!ctx) return { error };
+  if (day !== "tomorrow" && day !== "today") return { error: "Lembrete inválido." };
   if (!UUID_RE.test(appointmentId)) return { error: "Agendamento inválido." };
 
   const { data: visible } = await ctx.supabase.from("appointments").select("id").eq("id", appointmentId);
@@ -22,10 +24,10 @@ export async function markReminded(appointmentId: string) {
 
   const { error: dbError } = await createAdminClient()
     .from("appointments")
-    .update({ reminder_sent_at: new Date().toISOString() })
+    .update(reminderStamp(day, new Date().toISOString()))
     .eq("id", appointmentId)
     .eq("barbershop_id", ctx.barbershop.id)
-    .is("reminder_sent_at", null);
+    .is(REMINDER_COLUMN[day], null);
   if (dbError) return { error: "Não foi possível marcar." };
 
   revalidatePath("/admin/lembrar");

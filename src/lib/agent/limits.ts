@@ -51,6 +51,25 @@ export function reminderWindow(now: number, timeZone: string) {
   };
 }
 
+/** Folga mínima entre o lembrete do dia e o horário: antes disso não adianta avisar. */
+export const SAME_DAY_MIN_LEAD_MS = 2 * 60 * 60 * 1000;
+
+/** Quem agendou há menos que isso não recebe o lembrete do dia: acabou de marcar. */
+export const SAME_DAY_MIN_AGE_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * Janela do lembrete do dia: de daqui a 2 horas até o fim de hoje, no fuso da
+ * barbearia. Quem tem horário nas próximas 2 horas fica de fora (já é tarde
+ * para avisar). O Cron roda uma vez por dia, então o lembrete sai de manhã.
+ */
+export function todayReminderWindow(now: number, timeZone: string) {
+  const today = dateIsoInZone(new Date(now), timeZone);
+  return {
+    from: new Date(now + SAME_DAY_MIN_LEAD_MS),
+    to: zonedDateTime(addDaysIso(today, 1), "00:00", timeZone),
+  };
+}
+
 export type InboundKind = "text" | "media";
 
 /**

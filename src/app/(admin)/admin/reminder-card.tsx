@@ -11,13 +11,19 @@ type Supabase = Awaited<ReturnType<typeof requireStaff>>["supabase"];
  * contar: a agenda do dia não pode quebrar por causa deste cartão.
  */
 export async function ReminderCard({ supabase, timezone }: { supabase: Supabase; timezone: string }) {
-  let count = 0;
+  let tomorrow = 0;
+  let today = 0;
   try {
-    count = await countPendingReminders(supabase, timezone);
+    [today, tomorrow] = await Promise.all([
+      countPendingReminders(supabase, timezone, "today"),
+      countPendingReminders(supabase, timezone, "tomorrow"),
+    ]);
   } catch {
     return null;
   }
+  const count = today + tomorrow;
   if (count === 0) return null;
+  const when = today > 0 && tomorrow > 0 ? "hoje e amanhã" : today > 0 ? "hoje" : "amanhã";
 
   return (
     <Link
@@ -29,7 +35,7 @@ export async function ReminderCard({ supabase, timezone }: { supabase: Supabase;
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">
-          {count === 1 ? "1 cliente" : `${count} clientes`} para lembrar amanhã
+          {count === 1 ? "1 cliente" : `${count} clientes`} para lembrar {when}
         </p>
         <p className="text-sm text-muted-foreground">Quem é lembrado falta menos. Um toque por cliente.</p>
       </div>

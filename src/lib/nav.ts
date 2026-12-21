@@ -56,7 +56,7 @@ export const NAV_AREAS: NavArea[] = [
       { href: "/admin/semana", label: "Semana", hint: "A semana inteira de uma vez.", icon: CalendarRange },
       { href: "/admin/bloqueios", label: "Bloqueios", hint: "Folga, férias e intervalos que somem da agenda.", icon: CalendarOff },
       { href: "/admin/horarios-fixos", label: "Horários fixos", hint: "Clientes que vêm sempre no mesmo dia e hora.", icon: Repeat },
-      { href: "/admin/lembrar", label: "Lembrar amanhã", hint: "Quem vem amanhã: lembrete pronto, 1 toque cada.", icon: BellRing },
+      { href: "/admin/lembrar", label: "Lembrar clientes", hint: "Quem vem hoje e amanhã: lembrete pronto, 1 toque cada.", icon: BellRing },
       { href: "/admin/espera", label: "Lista de espera", hint: "Quem quer encaixe; avise quando abrir vaga.", icon: ListOrdered },
       { href: "/admin/conversas", label: "Conversas", hint: "WhatsApp: o agente e quem precisa de você.", icon: MessagesSquare },
     ],

@@ -6,6 +6,8 @@ import {
   exceededDailyLimit,
   reminderWindow,
   replyWaitMs,
+  SAME_DAY_MIN_LEAD_MS,
+  todayReminderWindow,
   typingDelayMs,
 } from "@/lib/agent/limits";
 
@@ -70,5 +72,32 @@ describe("lembretes", () => {
     // 01h UTC de 01/12 ainda é 30/11 em São Paulo.
     const { from } = reminderWindow(Date.UTC(2026, 11, 1, 1), "America/Sao_Paulo");
     expect(from.toISOString()).toBe("2026-12-01T03:00:00.000Z");
+  });
+});
+
+describe("lembrete do dia", () => {
+  const SP = "America/Sao_Paulo";
+
+  it("vai de daqui a 2 horas até o fim do dia local", () => {
+    // 10h em São Paulo, 01/12.
+    const now = Date.UTC(2026, 11, 1, 13);
+    const { from, to } = todayReminderWindow(now, SP);
+    expect(from.toISOString()).toBe("2026-12-01T15:00:00.000Z");
+    expect(to.toISOString()).toBe("2026-12-02T03:00:00.000Z");
+  });
+
+  it("a folga mínima é de 2 horas", () => {
+    expect(SAME_DAY_MIN_LEAD_MS).toBe(2 * 60 * 60 * 1000);
+  });
+
+  it("perto da meia-noite UTC, hoje segue o dia local", () => {
+    // 01h UTC de 01/12 ainda é 30/11 em São Paulo.
+    const { to } = todayReminderWindow(Date.UTC(2026, 11, 1, 1), SP);
+    expect(to.toISOString()).toBe("2026-12-01T03:00:00.000Z");
+  });
+
+  it("tarde da noite a janela fica vazia (início depois do fim)", () => {
+    const { from, to } = todayReminderWindow(Date.UTC(2026, 11, 2, 1, 30), SP); // 22h30 local
+    expect(from.getTime()).toBeGreaterThanOrEqual(to.getTime());
   });
 });

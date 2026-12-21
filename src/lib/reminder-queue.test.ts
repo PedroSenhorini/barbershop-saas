@@ -47,4 +47,11 @@ describe("reminderItem", () => {
   it("mostra o telefone formatado na lista", () => {
     expect(reminderItem(appt(), SHOP, SITE).phoneLabel).toBe("(43) 99999-1234");
   });
+
+  it("no lembrete do dia a mensagem diz que é hoje e não traz o dia por extenso", () => {
+    const text = decodeURIComponent(reminderItem(appt(), SHOP, SITE, "today").href.split("?text=")[1]);
+    expect(text).toContain("hoje às 15:00");
+    expect(text).not.toContain("22 de dezembro");
+    expect(text).toContain(`${SITE}/h/tok123`);
+  });
 });
