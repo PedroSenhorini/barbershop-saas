@@ -10,6 +10,7 @@ import { InstallAppCard } from "./install-app-card";
 import { packageOptionsFor } from "./pacotes/data";
 import { LostRevenueCard } from "./lost-revenue-card";
 import { ShareLinkCard, WelcomeCard } from "./onboarding-cards";
+import { ReminderCard } from "./reminder-card";
 
 export default async function AgendaPage({
   searchParams,
@@ -69,6 +70,12 @@ export default async function AgendaPage({
         <WelcomeCard bookingUrl={bookingUrl} barbershopName={barbershop.name} />
       ) : (
         <InstallAppCard />
+      )}
+
+      {!showWelcome && (
+        <Suspense fallback={null}>
+          <ReminderCard supabase={supabase} timezone={tz} />
+        </Suspense>
       )}
 
       {isOwner && !showWelcome && (
