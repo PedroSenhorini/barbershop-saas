@@ -44,10 +44,19 @@ describe("shouldSuspend", () => {
     expect(shouldSuspend(shop({ paid_until: day(-2) }), NOW)).toBe(false);
     expect(shouldSuspend(shop({ paid_until: day(-4) }), NOW)).toBe(true);
   });
-  it("nunca suspende teste, legado ou quem já está suspenso", () => {
-    expect(shouldSuspend(shop({ plan: "teste", paid_until: day(-30) }), NOW)).toBe(false);
+  it("teste vencido segue a mesma tolerância de 3 dias, contada do fim do teste", () => {
+    const trial = (n: number) => shop({ plan: "teste", paid_until: null, trial_ends_at: day(n) });
+    expect(shouldSuspend(trial(5), NOW)).toBe(false);
+    expect(shouldSuspend(trial(-2), NOW)).toBe(false);
+    expect(shouldSuspend(trial(-4), NOW)).toBe(true);
+  });
+  it("teste sem data de fim nunca é suspenso", () => {
+    expect(shouldSuspend(shop({ plan: "teste", paid_until: null, trial_ends_at: null }), NOW)).toBe(false);
+  });
+  it("nunca suspende legado ou quem já está suspenso", () => {
     expect(shouldSuspend(shop({ plan: "ativo", paid_until: null }), NOW)).toBe(false);
     expect(shouldSuspend(shop({ active: false, paid_until: day(-30) }), NOW)).toBe(false);
+    expect(shouldSuspend(shop({ plan: "teste", active: false, paid_until: null, trial_ends_at: day(-30) }), NOW)).toBe(false);
   });
 });
 

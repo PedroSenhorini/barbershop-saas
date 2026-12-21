@@ -4,10 +4,11 @@ import { shouldSuspend } from "@/lib/billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Suspende sozinho quem passou do vencimento (`paid_until`) mais a tolerância
- * (Cron da Vercel, uma vez por dia; ver vercel.json). Teste e planos sem
- * vencimento nunca são suspensos aqui. Registrar um pagamento no /superadmin
- * reativa a barbearia.
+ * Suspende sozinho quem passou do vencimento mais a tolerância (Cron da
+ * Vercel, uma vez por dia; ver vercel.json): o plano pago pelo `paid_until` e
+ * o teste pelo `trial_ends_at`. Plano sem vencimento nunca é suspenso aqui.
+ * Registrar um pagamento ou estender o teste no /superadmin reativa a
+ * barbearia.
  */
 
 function authorized(request: NextRequest) {
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
     .from("barbershops")
     .select("id, plan, active, trial_ends_at, paid_until")
     .eq("active", true)
-    .not("paid_until", "is", null);
+    .or("paid_until.not.is.null,trial_ends_at.not.is.null");
   if (error) {
     console.error("[assinaturas] falha ao ler o banco:", error.message);
     return Response.json({ ok: false }, { status: 500 });

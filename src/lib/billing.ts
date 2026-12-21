@@ -60,10 +60,16 @@ export function nextPaidUntil(
   return new Date(base + days * DAY_MS).toISOString();
 }
 
-/** Plano pago, ativo e vencido além da tolerância: o cron deve suspender. */
+/**
+ * Ativo e vencido além da tolerância: o cron deve suspender. Vale para o plano
+ * pago (conta do `paid_until`) e para o teste (conta do fim do teste). Plano
+ * sem vencimento (legado) nunca é suspenso sozinho.
+ */
 export function shouldSuspend(shop: Shop, now: number = Date.now()): boolean {
-  if (!shop.active || shop.plan === "teste" || !shop.paid_until) return false;
-  return Date.parse(shop.paid_until) + GRACE_DAYS * DAY_MS < now;
+  if (!shop.active) return false;
+  const due = shop.plan === "teste" ? shop.trial_ends_at : shop.paid_until;
+  if (!due) return false;
+  return Date.parse(due) + GRACE_DAYS * DAY_MS < now;
 }
 
 /** Dias até o vencimento (negativo = vencido); null sem vencimento. */
