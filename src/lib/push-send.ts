@@ -17,6 +17,8 @@ export type NewBookingPush = {
   timezone: string;
 };
 
+type Device = { id: string; endpoint: string; p256dh: string; auth: string };
+
 /** Sem as chaves VAPID o recurso fica desligado (não é erro). */
 function configured(): boolean {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -27,6 +29,33 @@ function configured(): boolean {
   const subject = site?.startsWith("https://") ? site : "https://talco.vercel.app";
   webpush.setVapidDetails(subject, publicKey, privateKey);
   return true;
+}
+
+/** Envia a cada aparelho e apaga os que responderam 404/410. Devolve quantos receberam. */
+async function deliver(devices: Device[], payload: string): Promise<number> {
+  const expired: string[] = [];
+  let delivered = 0;
+  await Promise.allSettled(
+    devices.map(async (device) => {
+      try {
+        await webpush.sendNotification(
+          { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
+          payload,
+          { TTL: 60 * 60, timeout: 8000 },
+        );
+        delivered += 1;
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode;
+        // 404/410: o aparelho desinstalou ou desligou o aviso; some da lista.
+        if (status === 404 || status === 410) expired.push(device.id);
+        else console.error("[push] falha ao enviar:", status ?? err);
+      }
+    }),
+  );
+  if (expired.length > 0) {
+    await createAdminClient().from("push_subscriptions").delete().in("id", expired);
+  }
+  return delivered;
 }
 
 async function send(args: NewBookingPush): Promise<void> {
@@ -47,13 +76,13 @@ async function send(args: NewBookingPush): Promise<void> {
     const recipients = pickRecipients(staff ?? [], args.barberId);
     if (recipients.length === 0) return;
 
-    const { data: subs } = await supabase
+    const { data: devices } = await supabase
       .from("push_subscriptions")
       .select("id, endpoint, p256dh, auth")
       .eq("barbershop_id", args.barbershopId)
       .in("user_id", recipients)
       .throwOnError();
-    if (!subs || subs.length === 0) return;
+    if (!devices || devices.length === 0) return;
 
     const payload = JSON.stringify(
       buildBookingPush({
@@ -62,28 +91,7 @@ async function send(args: NewBookingPush): Promise<void> {
         whenLabel: whenLabel(args.scheduledAt, args.timezone),
       }),
     );
-
-    const expired: string[] = [];
-    await Promise.allSettled(
-      subs.map(async (sub) => {
-        try {
-          await webpush.sendNotification(
-            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            payload,
-            { TTL: 60 * 60, timeout: 8000 },
-          );
-        } catch (err) {
-          const status = (err as { statusCode?: number }).statusCode;
-          // 404/410: o aparelho desinstalou ou desligou o aviso; some da lista.
-          if (status === 404 || status === 410) expired.push(sub.id);
-          else console.error("[push] falha ao enviar:", status ?? err);
-        }
-      }),
-    );
-
-    if (expired.length > 0) {
-      await supabase.from("push_subscriptions").delete().in("id", expired);
-    }
+    await deliver(devices, payload);
   } catch (err) {
     // O aviso é um extra: nada aqui pode derrubar o agendamento.
     console.error("[push] falha ao preparar o aviso:", err);
@@ -100,4 +108,19 @@ export function notifyNewBooking(args: NewBookingPush): void {
   } catch {
     void send(args);
   }
+}
+
+/** Aviso de teste para os aparelhos da própria pessoa. Devolve quantos receberam. */
+export async function sendTestPush(userId: string): Promise<number> {
+  if (!configured()) return 0;
+  const { data: devices } = await createAdminClient()
+    .from("push_subscriptions")
+    .select("id, endpoint, p256dh, auth")
+    .eq("user_id", userId)
+    .throwOnError();
+  if (!devices || devices.length === 0) return 0;
+  return deliver(
+    devices,
+    JSON.stringify({ title: "Avisos ligados ✅", body: "Os pedidos novos vão chegar assim.", url: "/admin" }),
+  );
 }

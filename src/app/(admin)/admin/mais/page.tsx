@@ -4,6 +4,7 @@ import { Card, Page, PageHeader } from "@/components/page-ui";
 import { ThemeSelector } from "@/components/theme-toggle";
 import { requireStaff } from "@/lib/auth";
 import { visibleAreas } from "@/lib/nav";
+import { PushSection } from "./push-section";
 
 /** Todas as telas, agrupadas pelo que o dono quer fazer. */
 export default async function MorePage() {
@@ -39,6 +40,10 @@ export default async function MorePage() {
           </div>
         </section>
       ))}
+
+      {process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && (
+        <PushSection publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY} />
+      )}
 
       <section className="space-y-2">
         <div>

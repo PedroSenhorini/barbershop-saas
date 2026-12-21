@@ -8,6 +8,14 @@ const nextConfig: NextConfig = {
   headers() {
     return [
       {
+        // O worker dos avisos nunca fica em cache: a versão nova vale na hora.
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+      {
         source: "/:path*",
         headers: [
           // Nenhum site pode abrir o painel num iframe para roubar cliques.
