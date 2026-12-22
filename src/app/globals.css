@@ -249,7 +249,7 @@ html { scroll-padding-top: 5rem; }
    ============================================================================ */
 :root {
   --toast-open: 350ms;
-  --toast-close: 250ms;
+  --toast-close: 150ms; /* --duration-quick: o Sonner desmonta o aviso 200ms após o fechar, então mais que isso seria cortado */
   --toast-blur: 2px;
   --toast-scale: 0.97;
   --toast-ease: cubic-bezier(0.22, 1, 0.36, 1);
