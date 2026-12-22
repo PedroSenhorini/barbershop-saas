@@ -122,3 +122,19 @@ export function leadWelcomeMessage(a: {
     : `Aqui é da ${a.barbershopName}, obrigado pelo cadastro 💈`;
   return `Olá, ${firstName(a.customerName)}! ${intro}\n\nQuando quiser marcar seu horário, é rapidinho pelo link:\n${a.bookingUrl}`;
 }
+
+/**
+ * Enviada na hora em que o pedido de horário chega (site). O horário ainda
+ * depende da equipe confirmar, então não diz "confirmado". `welcome` junta a
+ * boas-vindas na mesma mensagem quando é a primeira vez do cliente na barbearia.
+ */
+export function bookingReceivedMessage(a: AppointmentMessage & { welcome?: boolean }) {
+  const barber = a.barberName ? ` com ${firstName(a.barberName)}` : "";
+  const greeting = a.welcome
+    ? `Olá, ${firstName(a.customerName)}! Seja bem-vindo(a) à ${a.barbershopName} 💈`
+    : `Olá, ${firstName(a.customerName)}!`;
+  const action = a.customerLink
+    ? `Se precisar cancelar ou mudar, é por aqui:\n${a.customerLink}`
+    : "Se precisar cancelar ou mudar, é só avisar por aqui.";
+  return `${greeting}\n\nRecebemos o seu pedido de horário:\n✂️ ${a.serviceName}${barber}\n📅 ${a.dayLabel}, às ${a.timeLabel}\n\nAssim que a equipe confirmar, avisamos por aqui.\n\n${action}`;
+}

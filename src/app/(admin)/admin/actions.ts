@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
+import { notifyBookingWhatsApp } from "@/lib/agent/booking-notify";
 import { bookAppointment, computeAvailability, type Slot } from "@/lib/availability";
 import { onlyDigits } from "@/lib/format";
 import { packageErrorMessage } from "@/lib/packages";
@@ -77,6 +78,12 @@ export async function updateAppointmentStatus(
       if (!count) return { error: "Este cliente não tem assinatura ativa no Clube." };
     }
   }
+  // Quem estava só "solicitado" e foi confirmado agora recebe o aviso no WhatsApp.
+  let wasRequested = false;
+  if (parsedStatus.data === "confirmado") {
+    const { data: before } = await supabase.from("appointments").select("status").eq("id", appointmentId).maybeSingle();
+    wasRequested = before?.status === "solicitado";
+  }
   // RLS garante que só agendamentos da própria barbearia são alterados.
   const { data, error } = await supabase
     .from("appointments")
@@ -92,6 +99,8 @@ export async function updateAppointmentStatus(
           : "Não foi possível atualizar o agendamento.",
     };
   }
+
+  if (wasRequested) notifyBookingWhatsApp({ appointmentId, kind: "confirmed" });
 
   revalidatePath("/admin");
   revalidatePath("/admin/financeiro");

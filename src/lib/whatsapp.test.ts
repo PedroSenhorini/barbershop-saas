@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { todayReminderMessage } from "./whatsapp";
+import { bookingReceivedMessage, todayReminderMessage } from "./whatsapp";
 
 const BASE = {
   customerName: "João da Silva",
@@ -34,5 +34,20 @@ describe("todayReminderMessage", () => {
     const text = todayReminderMessage({ ...BASE, customerLink: undefined });
     expect(text).not.toContain("undefined");
     expect(text).toContain("hoje às 15:00");
+  });
+});
+
+describe("bookingReceivedMessage", () => {
+  it("diz que o pedido foi recebido, sem afirmar que está confirmado", () => {
+    const text = bookingReceivedMessage(BASE);
+    expect(text).toContain("Recebemos");
+    expect(text).not.toMatch(/confirmado ✅/);
+    expect(text).toContain("15:00");
+    expect(text).toContain("https://talco.vercel.app/h/tok123");
+  });
+
+  it("junta as boas-vindas só na primeira vez do cliente", () => {
+    expect(bookingReceivedMessage({ ...BASE, welcome: true })).toContain("bem-vindo(a) à Barbearia do Zé");
+    expect(bookingReceivedMessage(BASE)).not.toContain("bem-vindo");
   });
 });

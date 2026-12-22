@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { depositRequired } from "@/lib/deposit";
 import { hoursForDate } from "@/lib/hours";
 import { notifyNewBooking } from "@/lib/push-send";
+import { notifyBookingWhatsApp } from "@/lib/agent/booking-notify";
 import { computeFreeSlots, type Slot } from "@/lib/slots";
 import type { AppointmentStatus, Barbershop, Service } from "@/lib/supabase/types";
 import { addDaysIso, dateIsoInZone, zonedDateTime } from "@/lib/time";
@@ -260,6 +261,12 @@ async function book(input: BookingInput): Promise<BookingResult> {
       scheduledAt: slot.iso,
       timezone: barbershop.timezone,
     });
+  }
+
+  // Avisa o cliente pelo WhatsApp da barbearia (se conectado). O agente já
+  // conversa por lá e quem lança no painel está com o cliente: ficam de fora.
+  if (!input.fromPanel && input.source !== "whatsapp" && input.status === "solicitado") {
+    notifyBookingWhatsApp({ appointmentId: data.id, kind: "received" });
   }
 
   return { id: data.id, barberId, publicToken: data.public_token, deposit };
