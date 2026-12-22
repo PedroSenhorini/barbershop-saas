@@ -283,3 +283,46 @@ html { scroll-padding-top: 5rem; }
     transition: none !important;
   }
 }
+
+/* ============================================================================
+   Botões (transitions-ds, "Button press and hover"). Hover entra rápido e sai
+   mais devagar; o toque afunda o botão e ele volta com uma mola curta. O hover
+   só vale em mouse (nada de hover preso no celular), o foco por teclado não
+   anima, e botão desabilitado não mexe. Usado pelo Button em components/ui.
+   ============================================================================ */
+:root {
+  --motion-hover-in: 120ms;
+  --motion-hover-out: 200ms;
+  --motion-press: 80ms;
+  --motion-release: 150ms;
+  --motion-press-scale: 0.97;
+  --motion-press-scale-icon: 0.95;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.t-press {
+  transition:
+    scale var(--motion-release) var(--motion-ease),
+    background-color var(--motion-hover-out) ease,
+    color var(--motion-hover-out) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .t-press:hover:not(:disabled) {
+    transition-duration: var(--motion-release), var(--motion-hover-in), var(--motion-hover-in);
+  }
+}
+/* Menu e seletor (aria-haspopup) não afundam: abrem uma camada, não "apertam". */
+.t-press:active:not(:disabled, [aria-haspopup]) {
+  scale: var(--motion-press-scale);
+  transition-duration: var(--motion-press), var(--motion-hover-in), var(--motion-hover-in);
+}
+.t-press--icon:active:not(:disabled, [aria-haspopup]) {
+  scale: var(--motion-press-scale-icon);
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-press,
+  .t-press:active,
+  .t-press--icon:active {
+    scale: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
