@@ -86,6 +86,8 @@ export type Barbershop = {
   meta_pixel_id: string | null;
   about: string | null;
   instagram: string | null;
+  /** Logo: caminho no bucket "fotos" (ver lib/photos.ts); null = tesoura padrão. */
+  logo_path: string | null;
   /** Sinal contra falta (R$); nulo ou 0 = desligado. Ver lib/deposit.ts. */
   deposit_amount: number | null;
   pix_key: string | null;
@@ -103,6 +105,7 @@ export type StaffUser = {
   barbershop_id: string;
   full_name: string;
   role: StaffRole;
+  /** Foto: caminho no bucket "fotos", não uma URL (ver lib/photos.ts). */
   avatar_url: string | null;
   active: boolean;
   takes_appointments: boolean;

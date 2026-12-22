@@ -21,13 +21,13 @@ const INACTIVE_STATUSES: AppointmentStatus[] = ["cancelado", "faltou"];
 /** Agendamentos futuros ativos que um mesmo telefone pode ter por barbearia. */
 const MAX_FUTURE_BOOKINGS_PER_PHONE = 2;
 
-export type BookableBarber = { id: string; full_name: string };
+export type BookableBarber = { id: string; full_name: string; avatar_url: string | null };
 
 export async function getBookableBarbers(barbershopId: string) {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("users")
-    .select("id, full_name")
+    .select("id, full_name, avatar_url")
     .eq("barbershop_id", barbershopId)
     .eq("active", true)
     .eq("takes_appointments", true)

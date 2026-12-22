@@ -1935,3 +1935,15 @@ alter table public.appointments add column if not exists reminder_today_sent_at 
 create index if not exists appointments_reminder_today_pending_idx
   on public.appointments (scheduled_at)
   where reminder_today_sent_at is null and status in ('solicitado', 'confirmado');
+
+-- ============================================================================
+-- Logo da barbearia e foto dos barbeiros. O banco guarda só o caminho do
+-- arquivo no bucket público "fotos" (logo_path e users.avatar_url). Sem policy
+-- em storage.objects e sem grant nas colunas: quem grava é o servidor (service
+-- role), depois de conferir que é o dono. Ver src/lib/photos.ts.
+-- ============================================================================
+alter table public.barbershops add column if not exists logo_path text;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fotos', 'fotos', true, 600000, array['image/jpeg'])
+on conflict (id) do nothing;

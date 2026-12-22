@@ -1,4 +1,8 @@
+import Link from "next/link";
+import { Scissors } from "lucide-react";
+import { PhotoPicker } from "@/components/photo-picker";
 import { requireOwnerPage } from "@/lib/auth";
+import { photoUrl } from "@/lib/photos";
 import { getConnection } from "@/lib/agent/store";
 import { evolutionConfigured } from "@/lib/evolution";
 import { getSiteUrl } from "@/lib/site-url";
@@ -27,6 +31,26 @@ export default async function SettingsPage() {
           agentEnabled: connection?.agent_enabled ?? false,
         }}
       />
+      <section className="space-y-3 rounded-xl border bg-card p-4">
+        <div>
+          <h2 className="font-semibold">Logo</h2>
+          <p className="text-sm text-muted-foreground">
+            Aparece no topo da sua página e na prévia do link no WhatsApp. As fotos dos barbeiros ficam em{" "}
+            <Link href="/admin/equipe" className="font-medium text-foreground underline underline-offset-2">
+              Equipe
+            </Link>
+            .
+          </p>
+        </div>
+        <PhotoPicker
+          target={{ kind: "logo" }}
+          src={photoUrl(barbershop.logo_path)}
+          name="da barbearia"
+          photoClassName="size-16 rounded-2xl border bg-muted text-muted-foreground"
+        >
+          <Scissors className="size-6" />
+        </PhotoPicker>
+      </section>
       <SettingsForm barbershop={barbershop} siteUrl={siteUrl} />
     </div>
   );

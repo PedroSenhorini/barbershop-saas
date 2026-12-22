@@ -13,7 +13,7 @@ export const loadPublicBarbershop = cache(async (slug: string) => {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return null;
   const { data, error } = await createAdminClient()
     .from("barbershops")
-    .select("id, name, slug, phone, address, timezone, weekly_hours, active, about, instagram, meta_pixel_id")
+    .select("id, name, slug, phone, address, timezone, weekly_hours, active, about, instagram, meta_pixel_id, logo_path")
     .eq("slug", slug)
     .maybeSingle();
   // Sem isso, um erro do banco (ex.: coluna nova sem rodar o schema.sql, ou

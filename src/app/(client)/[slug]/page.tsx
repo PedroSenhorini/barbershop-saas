@@ -4,6 +4,7 @@ import Script from "next/script";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getBookableBarbers } from "@/lib/availability";
 import { normalizeSource } from "@/lib/labels";
+import { photoUrl } from "@/lib/photos";
 import { loadPublicBarbershop } from "@/lib/public-barbershop";
 import { hoursForDate, openStatus, weekSchedule } from "@/lib/hours";
 import { countByService, orderServices } from "@/lib/service-order";
@@ -110,6 +111,7 @@ export default async function BookingPage({
           schedule: weekSchedule(barbershop.weekly_hours, today),
           about: barbershop.about,
           instagram: barbershop.instagram,
+          logoUrl: photoUrl(barbershop.logo_path),
         }}
         services={orderServices(services ?? [], counts)}
         barbers={barbers}

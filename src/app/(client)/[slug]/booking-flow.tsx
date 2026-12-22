@@ -24,6 +24,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Honeypot, Turnstile, turnstileEnabled } from "@/components/anti-spam";
+import { Photo } from "@/components/photo";
+import { photoUrl } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { formatCurrency, formatDuration, initials, maskPhone } from "@/lib/format";
 import { formatDayLong, formatDayShort } from "@/lib/time";
@@ -331,7 +333,11 @@ export function BookingFlow({
                 key={b.id}
                 selected={barberId === b.id}
                 onClick={() => pickBarber(b.id)}
-                icon={<span className="text-sm font-semibold">{initials(b.full_name)}</span>}
+                icon={
+                  <Photo src={photoUrl(b.avatar_url)} alt="" className="size-full text-sm font-semibold">
+                    {initials(b.full_name)}
+                  </Photo>
+                }
                 title={b.full_name}
               />
             ))}
@@ -686,7 +692,7 @@ function ChoiceButton({
         selected && "border-primary",
       )}
     >
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
         {icon}
       </div>
       <div className="min-w-0 flex-1">

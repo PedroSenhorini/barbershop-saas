@@ -11,6 +11,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-22",
+    title: "Sua logo e as fotos da equipe",
+    items: [
+      "Em Ajustes, coloque a logo da barbearia: ela aparece no topo da sua página e na prévia do link no WhatsApp.",
+      "Em Equipe, toque no círculo de cada barbeiro para colocar a foto que o cliente vê ao escolher com quem cortar.",
+      "Na página do cliente, os serviços mais pedidos aparecem primeiro e o botão voltar do celular volta uma etapa.",
+    ],
+  },
+  {
     date: "2026-12-17",
     title: "Pacotes de serviços",
     items: [

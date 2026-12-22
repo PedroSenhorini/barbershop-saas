@@ -25,7 +25,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
   {
     title: "Que dados guardamos",
     items: [
-      "Da barbearia e da equipe: nome, e-mail, senha (guardada cifrada), WhatsApp, endereço, serviços, horários e lançamentos financeiros.",
+      "Da barbearia e da equipe: nome, e-mail, senha (guardada cifrada), WhatsApp, endereço, serviços, horários e lançamentos financeiros. A logo e as fotos da equipe, quando enviadas, aparecem na página pública da barbearia.",
       "De quem agenda: nome, telefone, histórico de atendimentos, valores, avaliações e anotações que a equipe fizer (por exemplo, preferências de corte).",
       "De quem preenche o cadastro ou a lista de espera: nome, telefone e quem indicou.",
       "Quando a barbearia usa o assistente de WhatsApp: as mensagens trocadas com o número dela.",
@@ -38,7 +38,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
   {
     title: "Com quem os dados passam",
     items: [
-      "Supabase (banco de dados e login) e Vercel (hospedagem do site).",
+      "Supabase (banco de dados, imagens e login) e Vercel (hospedagem do site).",
       "Quando o assistente de WhatsApp está ligado: o servidor de mensagens (Evolution API) e o provedor de inteligência artificial, acessado pelo AI Gateway da Vercel, que recebe o texto da conversa para escrever a resposta.",
       "Cloudflare Turnstile, quando ativado, para barrar robôs.",
       "Pixel da Meta, somente nas páginas de barbearias que o configurarem.",

@@ -3,15 +3,18 @@
 import { useTransition } from "react";
 import { KeyRound, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { PhotoPicker } from "@/components/photo-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { initials } from "@/lib/format";
+import { photoUrl } from "@/lib/photos";
 import type { StaffUser } from "@/lib/supabase/types";
+import { removePhoto } from "../photo-actions";
 import { removeStaffMember, resetStaffPassword, setTakesAppointments } from "./actions";
 
 export function StaffRow({ member, isSelf }: { member: StaffUser; isSelf: boolean }) {
   const [pending, startTransition] = useTransition();
+  const photo = photoUrl(member.avatar_url);
 
   function toggle(value: boolean) {
     startTransition(async () => {
@@ -30,6 +33,15 @@ export function StaffRow({ member, isSelf }: { member: StaffUser; isSelf: boolea
     });
   }
 
+  function dropPhoto() {
+    if (!window.confirm(`Remover a foto de ${member.full_name}?`)) return;
+    startTransition(async () => {
+      const result = await removePhoto({ kind: "equipe", staffId: member.id });
+      if ("error" in result) toast.error(result.error);
+      else toast.success("Foto removida.");
+    });
+  }
+
   function remove() {
     if (!window.confirm(`Remover ${member.full_name} da equipe? Ele perde o acesso ao painel.`)) {
       return;
@@ -43,9 +55,15 @@ export function StaffRow({ member, isSelf }: { member: StaffUser; isSelf: boolea
 
   return (
     <li className="flex items-center gap-3 rounded-xl border bg-card p-3">
-      <Avatar>
-        <AvatarFallback>{initials(member.full_name)}</AvatarFallback>
-      </Avatar>
+      <PhotoPicker
+        compact
+        target={{ kind: "equipe", staffId: member.id }}
+        src={photo}
+        name={`de ${member.full_name}`}
+        photoClassName="size-12 rounded-full bg-muted text-sm text-muted-foreground"
+      >
+        {initials(member.full_name)}
+      </PhotoPicker>
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">
           {member.full_name} {isSelf && <span className="text-muted-foreground">(você)</span>}
@@ -62,6 +80,16 @@ export function StaffRow({ member, isSelf }: { member: StaffUser; isSelf: boolea
             />
             Atende clientes
           </label>
+          {photo && (
+            <button
+              type="button"
+              onClick={dropPhoto}
+              disabled={pending}
+              className="min-h-11 text-sm text-muted-foreground underline underline-offset-2 md:min-h-0"
+            >
+              Remover foto
+            </button>
+          )}
         </div>
       </div>
       {!isSelf && member.role === "barber" && (

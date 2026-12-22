@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getStaffContext } from "@/lib/auth";
+import { deletePhotoFiles } from "@/lib/photo-storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 async function requireOwner() {
@@ -94,7 +95,7 @@ export async function removeStaffMember(staffId: string) {
   // linhas, então não dá para confiar nele como checagem.
   const { data: member } = await ctx.supabase
     .from("users")
-    .select("id")
+    .select("id, avatar_url")
     .eq("id", staffId)
     .eq("barbershop_id", ctx.barbershop.id)
     .maybeSingle();
@@ -105,6 +106,7 @@ export async function removeStaffMember(staffId: string) {
   // ficam sem barbeiro (on delete set null), mas não somem.
   const { error } = await admin.auth.admin.deleteUser(staffId);
   if (error) return { error: "Não foi possível remover." };
+  await deletePhotoFiles([member.avatar_url]);
 
   revalidatePath("/admin/equipe");
   return { success: true as const };

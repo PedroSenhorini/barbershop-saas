@@ -1,4 +1,6 @@
 import { AtSign, Clock, MapPin, MessageCircle, Navigation, Scissors } from "lucide-react";
+import { Photo } from "@/components/photo";
+import { photoUrl } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 import type { OpenStatus, ScheduleLine } from "@/lib/hours";
@@ -16,6 +18,7 @@ export type ShowcaseShop = {
   address: string | null;
   instagram?: string | null;
   about?: string | null;
+  logoUrl: string | null;
   status: OpenStatus;
   schedule: ScheduleLine[];
 };
@@ -38,9 +41,16 @@ export function ShopHero({ shop }: { shop: ShowcaseShop }) {
   return (
     <header className="space-y-4 border-b bg-primary px-5 pb-6 pt-[calc(2rem+env(safe-area-inset-top))] text-primary-foreground dark:bg-card dark:text-card-foreground">
       <div className="flex items-center gap-3">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 dark:bg-foreground/10">
+        <Photo
+          src={shop.logoUrl}
+          alt=""
+          className={cn(
+            "bg-primary-foreground/15 dark:bg-foreground/10",
+            shop.logoUrl ? "size-16 rounded-2xl" : "size-12 rounded-full",
+          )}
+        >
           <Scissors className="size-6" />
-        </div>
+        </Photo>
         <div className="min-w-0 space-y-1.5">
           <h1 className="text-2xl font-semibold leading-tight text-balance">{shop.name}</h1>
           <p
@@ -100,7 +110,7 @@ export function ShopAbout({
   barbers,
 }: {
   shop: Pick<ShowcaseShop, "about" | "schedule" | "status">;
-  barbers: { id: string; full_name: string }[];
+  barbers: { id: string; full_name: string; avatar_url: string | null }[];
 }) {
   return (
     <section className="mt-8 space-y-6 border-t pt-6" aria-labelledby="sobre-titulo">
@@ -116,9 +126,13 @@ export function ShopAbout({
           <ul className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
             {barbers.map((b) => (
               <li key={b.id} className="flex w-16 shrink-0 flex-col items-center gap-1.5 text-center">
-                <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                <Photo
+                  src={photoUrl(b.avatar_url)}
+                  alt=""
+                  className="size-14 rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                >
                   {initials(b.full_name)}
-                </span>
+                </Photo>
                 <span className="w-full truncate text-xs">{b.full_name.split(" ")[0]}</span>
               </li>
             ))}

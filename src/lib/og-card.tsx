@@ -10,10 +10,13 @@ export function OgCard({
   title,
   subtitle,
   badge,
+  logo,
 }: {
   title: string;
   subtitle?: string | null;
   badge: string;
+  /** data URL da logo; sem ela, a tesoura. */
+  logo?: string | null;
 }) {
   // Nomes longos encolhem para não estourar o cartão.
   const titleSize = title.length > 34 ? 64 : title.length > 22 ? 78 : 92;
@@ -31,6 +34,10 @@ export function OgCard({
         color: "#ffffff",
       }}
     >
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} width={148} height={148} alt="" style={{ borderRadius: 32 }} />
+      ) : (
       <div
         style={{
           width: 104,
@@ -59,6 +66,7 @@ export function OgCard({
           <path d="M14.8 14.8 20 20" />
         </svg>
       </div>
+      )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ fontSize: titleSize, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }}>

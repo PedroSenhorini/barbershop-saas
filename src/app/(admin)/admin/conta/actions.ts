@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { confirmsName, deletionScope } from "@/lib/account";
 import { getStaffContext } from "@/lib/auth";
 import { deleteInstance, evolutionConfigured, logout } from "@/lib/evolution";
+import { deleteAllPhotos, deletePhotoFiles } from "@/lib/photo-storage";
 import { RATE_LIMITS, RATE_LIMIT_MESSAGE, allowRequest } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +47,7 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   if (deletionScope(profile.role, otherOwners) === "acesso") {
     const { error } = await admin.auth.admin.deleteUser(profile.id);
     if (error) return { error: "Não foi possível excluir agora. Tente de novo." };
+    await deletePhotoFiles([profile.avatar_url]);
   } else {
     if (!confirmsName(String(formData.get("confirm") ?? ""), barbershop.name)) {
       return { error: "Digite o nome da barbearia exatamente como aparece acima." };
@@ -64,6 +66,7 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     }
 
     // Daqui para baixo os dados já se foram: falhas só são registradas.
+    await deleteAllPhotos(barbershop.id);
     if (connection && evolutionConfigured()) {
       // Desconecta antes: a Evolution recusa excluir uma instância conectada.
       // Se já estava desconectada, o logout falha e a exclusão segue.
