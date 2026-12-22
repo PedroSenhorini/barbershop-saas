@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { Check, Crown, HandCoins, ListOrdered, Package, Percent, Repeat, ShieldAlert, Sparkles } from "lucide-react";
+import { Crown, HandCoins, ListOrdered, Package, Percent, Repeat, ShieldAlert, Sparkles } from "lucide-react";
 import { CtaLink } from "@/components/landing/cta";
+import GradientWaves from "@/components/GradientWaves";
 import { Showcase, type ShowcaseItem } from "@/components/landing/showcase";
 import { TalcoMark } from "@/components/talco-mark";
 import { PhoneFrame } from "@/components/phone-frame";
 import { PricingSection } from "@/components/pricing-section";
-import { supportWhatsApp } from "@/lib/plan";
+import { formatCurrency } from "@/lib/format";
+import { PLAN_CATALOG, supportWhatsApp, TRIAL_DAYS } from "@/lib/plan";
 import { whatsAppLink } from "@/lib/whatsapp";
 
 const STEPS = [
@@ -103,6 +105,8 @@ const FEATURES = [
   },
 ];
 
+const ENTRY = PLAN_CATALOG[0];
+
 const EYEBROW = "text-sm font-medium text-primary";
 const H2 = "mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
 
@@ -142,64 +146,71 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pb-24 pt-12 sm:px-8 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
-        <div className="flex flex-col items-start gap-7">
-          <h1 className="text-[2.2rem] leading-[1.04] font-semibold tracking-[-0.035em] sm:text-6xl lg:text-[3.25rem] xl:text-[3.75rem]">
-            <span className="lp-line block overflow-hidden pb-[0.12em]">
-              <span style={{ "--d": "0.05s" } as React.CSSProperties}>Seus clientes</span>
-            </span>
-            <span className="lp-line block overflow-hidden pb-[0.12em]">
-              <span style={{ "--d": "0.15s" } as React.CSSProperties}>agendam sozinhos.</span>
-            </span>
-            <span className="lp-line block overflow-hidden pb-[0.12em] text-primary">
-              <span style={{ "--d": "0.28s" } as React.CSSProperties}>Você só corta.</span>
-            </span>
-          </h1>
-          <p className="lp-rise max-w-lg text-lg leading-relaxed text-muted-foreground" style={{ "--d": "0.35s" } as React.CSSProperties}>
-            Agenda online para barbearias, com confirmação pelo WhatsApp. Sem app para baixar: em 1 minuto você tem o
-            seu link.
-          </p>
-          <div className="lp-rise flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ "--d": "0.45s" } as React.CSSProperties}>
-            <CtaLink href="/cadastro" arrow>
-              Criar minha agenda
-            </CtaLink>
-            <CtaLink href="/demo-barbearia" variant="outline">
-              Ver como o cliente agenda
-            </CtaLink>
+      <section className="px-3 sm:px-5">
+        <div className="relative isolate mx-auto w-full max-w-[88rem] overflow-hidden rounded-[1.75rem] bg-[#0a2216] text-white sm:rounded-[2.25rem]">
+          {/* Único efeito da página: ondas num canvas atrás do texto. Sem WebGL ou com "reduzir movimento" fica só o verde liso. */}
+          <div className="absolute inset-0 -z-10" aria-hidden>
+            <GradientWaves
+              backgroundColor="#0a2216"
+              horizonColor="#3aa874"
+              waveColor="#1d6a43"
+              crestColor="#b6f0d0"
+              speed={0.5}
+              amplitude={0.9}
+              brightness={1.15}
+              quality="medium"
+              dpr={1}
+              mouseInteraction={false}
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_34_22/0.82)_0%,rgb(10_34_22/0.4)_50%,rgb(10_34_22/0)_100%)] max-lg:bg-[linear-gradient(180deg,rgb(10_34_22/0.82)_0%,rgb(10_34_22/0.5)_100%)]" />
           </div>
-          <ul
-            className="lp-rise flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"
-            style={{ "--d": "0.55s" } as React.CSSProperties}
-          >
-            {["14 dias para testar", "Sem app para baixar", "Confirma pelo WhatsApp"].map((fact) => (
-              <li key={fact} className="flex items-center gap-1.5">
-                <Check className="size-4 text-primary" aria-hidden />
-                {fact}
-              </li>
-            ))}
-          </ul>
-        </div>
 
-        {/* items-start: sem isso o celular mais alto estica o outro e sobra moldura vazia. */}
-        <div className="flex items-start justify-center lg:justify-end">
-          <div className="lp-rise" style={{ "--d": "0.2s" } as React.CSSProperties}>
-            <div className="lp-drift-a">
-              <PhoneFrame
-                eager
-                src="/landing/agenda.png"
-                alt="Agenda do dia no celular, com os horários, os clientes e o faturamento previsto"
-                className="max-w-[240px] sm:max-w-[280px]"
-              />
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:min-h-[min(46rem,calc(100svh-5.5rem))] lg:grid-cols-[1.15fr_1fr] lg:gap-10 lg:py-16">
+            <div className="flex flex-col items-start gap-7">
+              <h1 className="text-[2.3rem] leading-[1.04] font-semibold tracking-[-0.035em] sm:text-6xl lg:text-[3.25rem] xl:text-[3.75rem]">
+                <span className="lp-line block overflow-hidden pb-[0.12em]">
+                  <span style={{ "--d": "0.05s" } as React.CSSProperties}>Agenda online</span>
+                </span>
+                <span className="lp-line block overflow-hidden pb-[0.12em] text-[#8fd0aa]">
+                  <span style={{ "--d": "0.15s" } as React.CSSProperties}>para barbearias.</span>
+                </span>
+              </h1>
+              <p className="lp-rise max-w-lg text-lg leading-relaxed text-white/80" style={{ "--d": "0.3s" } as React.CSSProperties}>
+                O cliente agenda pelo seu link, sem baixar app, e você confirma com um toque no WhatsApp.
+                {" "}{TRIAL_DAYS} dias para testar, depois {formatCurrency(ENTRY.price)} por mês.
+              </p>
+              <div className="lp-rise flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ "--d": "0.42s" } as React.CSSProperties}>
+                <CtaLink href="/cadastro" variant="light" arrow>
+                  Criar minha agenda
+                </CtaLink>
+                <CtaLink href="/demo-barbearia" variant="ghostLight">
+                  Ver como o cliente agenda
+                </CtaLink>
+              </div>
             </div>
-          </div>
-          <div className="lp-rise -ml-6 mt-20 hidden sm:block" style={{ "--d": "0.34s" } as React.CSSProperties}>
-            <div className="lp-drift-b">
-              <PhoneFrame
-                eager
-                src="/landing/cliente.png"
-                alt="Página do cliente com os botões Confirmo presença, Estou a caminho e Preciso cancelar"
-                className="max-w-[260px]"
-              />
+
+            {/* items-start: sem isso o celular mais alto estica o outro e sobra moldura vazia. */}
+            <div className="flex items-start justify-center lg:justify-end">
+              <div className="lp-rise" style={{ "--d": "0.2s" } as React.CSSProperties}>
+                <div className="lp-drift-a">
+                  <PhoneFrame
+                    eager
+                    src="/landing/agenda.png"
+                    alt="Agenda do dia no celular, com os horários, os clientes e o faturamento previsto"
+                    className="max-w-[240px] sm:max-w-[280px]"
+                  />
+                </div>
+              </div>
+              <div className="lp-rise -ml-6 mt-20 hidden sm:block" style={{ "--d": "0.34s" } as React.CSSProperties}>
+                <div className="lp-drift-b">
+                  <PhoneFrame
+                    eager
+                    src="/landing/cliente.png"
+                    alt="Página do cliente com os botões Confirmo presença, Estou a caminho e Preciso cancelar"
+                    className="max-w-[260px]"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -252,14 +263,14 @@ export default function LandingPage() {
       <PricingSection message="Olá! Vi o site e quero saber mais sobre os planos." />
 
       <section className="px-5 pb-24 sm:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 rounded-3xl bg-primary px-7 py-14 text-primary-foreground sm:px-14 sm:py-20">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 rounded-3xl bg-[#0a2216] px-7 py-14 text-white sm:px-14 sm:py-20">
           <h2 className="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
             Pronto para encher a agenda?
           </h2>
-          <p className="max-w-md text-lg opacity-85">
+          <p className="max-w-md text-lg text-white/80">
             Crie sua conta agora e mande o link para seus clientes ainda hoje.
           </p>
-          <CtaLink href="/cadastro" variant="onPrimary" arrow>
+          <CtaLink href="/cadastro" variant="light" arrow>
             Criar minha agenda
           </CtaLink>
         </div>

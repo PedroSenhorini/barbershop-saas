@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * hover, afunda no clique e a seta desliza. Fora da landing continua valendo
  * o Button do app.
  */
-type Variant = "primary" | "outline" | "onPrimary";
+type Variant = "primary" | "outline" | "onPrimary" | "ghostLight" | "light";
 type Size = "md" | "sm";
 
 const BASE =
@@ -18,6 +18,10 @@ const VARIANT: Record<Variant, string> = {
     "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_10px_24px_-14px_var(--primary)] hover:-translate-y-px hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.24),0_18px_30px_-14px_var(--primary)]",
   outline:
     "border border-foreground/15 text-foreground hover:-translate-y-px hover:border-foreground/35 hover:bg-foreground/[0.04]",
+  light:
+    "bg-white text-[#0a2216] shadow-[0_10px_24px_-14px_rgb(0_0_0/0.5)] hover:-translate-y-px hover:shadow-[0_18px_30px_-14px_rgb(0_0_0/0.55)]",
+  ghostLight:
+    "border border-white/30 text-white hover:-translate-y-px hover:border-white/60 hover:bg-white/10",
   onPrimary:
     "bg-primary-foreground text-primary shadow-[0_10px_24px_-14px_rgb(0_0_0/0.5)] hover:-translate-y-px hover:shadow-[0_18px_30px_-14px_rgb(0_0_0/0.55)]",
 };
