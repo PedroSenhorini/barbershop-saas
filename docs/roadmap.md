@@ -39,7 +39,7 @@ conectado, e prova com número quanto isso reduz faltas.
 - [x] Sinal por Pix para quem já faltou
 - [x] Painel de faltas (mês, tendência e lembrados contra sem lembrete)
 - [ ] Lembrete automático visto saindo de verdade (log do cron e mensagem recebida)
-- [ ] Número real conectado e chave de IA criada para o agente de WhatsApp
+- [x] Número real conectado e chave de IA criada para o agente de WhatsApp
 - [ ] Comparação com/sem lembrete vista com dado real (10+ atendimentos por lado)
 
 ## Etapa 3. Retenção e receita
