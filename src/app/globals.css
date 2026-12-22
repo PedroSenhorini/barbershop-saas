@@ -326,3 +326,28 @@ html { scroll-padding-top: 5rem; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================================
+   Abas e janelas (transitions-ds, "Tabs sliding" e "Modal open / close").
+   Aba: a pílula desliza em 250ms nos dois sentidos. Janela: abre em 250ms e
+   fecha em 150ms, saindo mais rápido do que entrou.
+   ============================================================================ */
+:root {
+  --motion-slide: 250ms;
+  --motion-overlay-enter: 250ms;
+  --motion-overlay-exit: 150ms;
+}
+.t-tabs-pill {
+  transition:
+    transform var(--motion-slide) var(--motion-ease),
+    width var(--motion-slide) var(--motion-ease);
+}
+.t-tab {
+  transition: color var(--motion-slide) var(--motion-ease), scale var(--motion-release) var(--motion-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-tabs-pill,
+  .t-tab {
+    transition: none !important;
+  }
+}

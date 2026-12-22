@@ -14,6 +14,7 @@ import { CircleDot, List, SquareKanban } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { SlidingTabs } from "@/components/sliding-tabs";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/format";
 import { paidAmount } from "@/lib/finance";
@@ -228,14 +229,15 @@ export function Agenda({
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <div className="flex rounded-lg border bg-card p-0.5" role="tablist" aria-label="Visualização">
-          <ViewButton active={view === "lista"} onClick={() => pickView("lista")} icon={<List className="size-4" />}>
-            Lista
-          </ViewButton>
-          <ViewButton active={view === "quadro"} onClick={() => pickView("quadro")} icon={<SquareKanban className="size-4" />}>
-            Quadro
-          </ViewButton>
-        </div>
+        <SlidingTabs
+          label="Visualização"
+          value={view}
+          onChange={pickView}
+          tabs={[
+            { value: "lista", label: "Lista", icon: <List className="size-4" /> },
+            { value: "quadro", label: "Quadro", icon: <SquareKanban className="size-4" /> },
+          ]}
+        />
         <NewAppointmentDialog
           dateIso={dateIso}
           services={services}
@@ -323,33 +325,6 @@ function AppointmentItem({
         </div>
       </div>
     </li>
-  );
-}
-
-function ViewButton({
-  active,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={cn(
-        "flex h-11 items-center gap-1.5 rounded-md px-3.5 text-sm font-medium transition active:opacity-80 md:h-8 md:px-3",
-        active ? "bg-primary text-primary-foreground" : "text-muted-foreground",
-      )}
-    >
-      {icon}
-      {children}
-    </button>
   );
 }
 
