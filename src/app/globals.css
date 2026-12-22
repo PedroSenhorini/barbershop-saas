@@ -240,3 +240,46 @@ html { scroll-padding-top: 5rem; }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+
+/* ============================================================================
+   Toast (transitions.dev, "Toast open / close"). O Sonner já cuida da posição e
+   do deslize; aqui entram só escala, desfoque e fade, com a abertura mais lenta
+   que o fechamento. Usa `scale` e `filter` para não brigar com o `transform`
+   que o Sonner usa para empilhar os avisos.
+   ============================================================================ */
+:root {
+  --toast-open: 350ms;
+  --toast-close: 250ms;
+  --toast-blur: 2px;
+  --toast-scale: 0.97;
+  --toast-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  scale: var(--toast-scale);
+  filter: blur(var(--toast-blur));
+  transition:
+    transform 400ms,
+    height 400ms,
+    box-shadow 200ms,
+    opacity var(--toast-close) var(--toast-ease),
+    scale var(--toast-close) var(--toast-ease),
+    filter var(--toast-close) var(--toast-ease);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-mounted="true"]:not([data-removed="true"]) {
+  scale: 1;
+  filter: blur(0);
+  transition:
+    transform 400ms,
+    height 400ms,
+    box-shadow 200ms,
+    opacity var(--toast-open) var(--toast-ease),
+    scale var(--toast-open) var(--toast-ease),
+    filter var(--toast-open) var(--toast-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+    scale: 1;
+    filter: none;
+    transition: none !important;
+  }
+}
