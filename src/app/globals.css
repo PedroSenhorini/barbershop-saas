@@ -288,6 +288,13 @@ html { scroll-padding-top: 5rem; }
     scale var(--toast-open) var(--toast-ease),
     filter var(--toast-open) var(--toast-ease);
 }
+/* Arrastando: o aviso segue o dedo na hora (sem transição de posição, como no Sonner). */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-mounted="true"][data-swiping="true"]:not([data-removed="true"]) {
+  transition:
+    opacity var(--toast-open) var(--toast-ease),
+    scale var(--toast-open) var(--toast-ease),
+    filter var(--toast-open) var(--toast-ease);
+}
 @media (prefers-reduced-motion: reduce) {
   [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
     scale: 1;

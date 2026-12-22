@@ -5,6 +5,19 @@ import { cn } from "@/lib/utils";
 
 export type SlidingTab<T extends string> = { value: T; label: string; icon?: React.ReactNode };
 
+/** Leva a pílula até a aba ativa: deslizando ou, sem `animate`, de uma vez. */
+function movePill(bar: HTMLElement | null, pill: HTMLElement | null, animate: boolean) {
+  const tab = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
+  if (!tab || !pill) return;
+  if (!animate) pill.style.transition = "none";
+  pill.style.transform = `translateX(${tab.offsetLeft}px)`;
+  pill.style.width = `${tab.offsetWidth}px`;
+  if (!animate) {
+    void pill.offsetWidth;
+    pill.style.transition = "";
+  }
+}
+
 /**
  * Abas com a pílula que desliza até a opção escolhida (transitions-ds, "Tabs
  * sliding"). O JS só mede a aba ativa e escreve posição e largura; o CSS faz a
@@ -27,26 +40,19 @@ export function SlidingTabs<T extends string>({
   const placed = useRef(false);
 
   useLayoutEffect(() => {
-    const el = bar.current;
-    const p = pill.current;
-    if (!el || !p) return;
-    const move = (animate: boolean) => {
-      const tab = el.querySelector<HTMLElement>('[aria-selected="true"]');
-      if (!tab) return;
-      if (!animate) p.style.transition = "none";
-      p.style.transform = `translateX(${tab.offsetLeft}px)`;
-      p.style.width = `${tab.offsetWidth}px`;
-      if (!animate) {
-        void p.offsetWidth;
-        p.style.transition = "";
-      }
-    };
-    move(placed.current);
+    movePill(bar.current, pill.current, placed.current);
     placed.current = true;
-    const ro = new ResizeObserver(() => move(false));
+  }, [value]);
+
+  // Separado da troca de aba: o observador dispara assim que começa a observar,
+  // e recriá-lo a cada troca cancelaria o deslize no primeiro quadro.
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => movePill(el, pill.current, false));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [value]);
+  }, []);
 
   return (
     <div ref={bar} role="tablist" aria-label={label} className="relative flex rounded-lg border bg-card p-0.5">
