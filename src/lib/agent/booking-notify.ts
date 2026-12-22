@@ -3,15 +3,15 @@ import { getConnection, insertMessage, upsertConversation } from "@/lib/agent/st
 import { sendText } from "@/lib/evolution";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dateIsoInZone, formatDayLong, formatTime } from "@/lib/time";
-import { bookingReceivedMessage, confirmationMessage, toWhatsAppNumber } from "@/lib/whatsapp";
+import { bookingReceivedMessage, confirmationMessage, declineMessage, toWhatsAppNumber } from "@/lib/whatsapp";
 
 /**
  * Mensagem automática pelo WhatsApp da barbearia quando o cliente marca:
  * "received" na hora do pedido (com boas-vindas se for a primeira vez dele) e
- * "confirmed" quando a equipe confirma. Só sai se o WhatsApp estiver conectado
+ * "confirmed" quando a equipe confirma e "declined" quando recusa. Só sai se o WhatsApp estiver conectado
  * e nunca derruba o agendamento: qualquer falha vira só um log.
  */
-export type BookingNotice = { appointmentId: string; kind: "received" | "confirmed" };
+export type BookingNotice = { appointmentId: string; kind: "received" | "confirmed" | "declined" };
 
 async function send({ appointmentId, kind }: BookingNotice) {
   try {
@@ -55,7 +55,12 @@ async function send({ appointmentId, kind }: BookingNotice) {
       barberName: (appt.barber as { full_name: string } | null)?.full_name,
       customerLink: siteUrl ? `${siteUrl}/h/${appt.public_token}` : undefined,
     };
-    const text = kind === "confirmed" ? confirmationMessage(data) : bookingReceivedMessage({ ...data, welcome });
+    const text =
+      kind === "confirmed"
+        ? confirmationMessage(data)
+        : kind === "declined"
+          ? declineMessage(data)
+          : bookingReceivedMessage({ ...data, welcome });
 
     const phone = toWhatsAppNumber(appt.customer_phone);
     const conversation = await upsertConversation(appt.barbershop_id, {

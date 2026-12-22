@@ -78,9 +78,9 @@ export async function updateAppointmentStatus(
       if (!count) return { error: "Este cliente não tem assinatura ativa no Clube." };
     }
   }
-  // Quem estava só "solicitado" e foi confirmado agora recebe o aviso no WhatsApp.
+  // Quem estava só "solicitado" e foi confirmado ou recusado agora recebe o aviso no WhatsApp.
   let wasRequested = false;
-  if (parsedStatus.data === "confirmado") {
+  if (parsedStatus.data === "confirmado" || parsedStatus.data === "cancelado") {
     const { data: before } = await supabase.from("appointments").select("status").eq("id", appointmentId).maybeSingle();
     wasRequested = before?.status === "solicitado";
   }
@@ -100,7 +100,9 @@ export async function updateAppointmentStatus(
     };
   }
 
-  if (wasRequested) notifyBookingWhatsApp({ appointmentId, kind: "confirmed" });
+  if (wasRequested) {
+    notifyBookingWhatsApp({ appointmentId, kind: parsedStatus.data === "confirmado" ? "confirmed" : "declined" });
+  }
 
   revalidatePath("/admin");
   revalidatePath("/admin/financeiro");

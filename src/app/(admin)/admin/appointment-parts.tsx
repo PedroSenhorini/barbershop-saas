@@ -393,7 +393,7 @@ export function AppointmentMenu({
             variant="destructive"
             onClick={() => {
               onChangeStatus(a, "cancelado");
-              if (phone) open(declineMessage(message));
+              if (phone && !shop.whatsappAuto) open(declineMessage(message));
             }}
           >
             Recusar e avisar cliente
