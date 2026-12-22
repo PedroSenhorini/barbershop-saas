@@ -9,6 +9,7 @@ import {
   updateConversation,
   upsertConversation,
 } from "@/lib/agent/store";
+import { notifyWhatsAppDown } from "@/lib/push-send";
 import type { WebhookEvent } from "@/lib/agent/webhook-payload";
 
 /**
@@ -34,6 +35,14 @@ export async function processWebhookEvent(event: WebhookEvent, siteUrl: string) 
       });
     } else if (event.state === "close") {
       await updateConnection(shopId, { status: "desconectado" });
+      // Só avisa na queda (estava conectado): "close" repetido não gera aviso repetido.
+      if (connection.status === "conectado") {
+        // Espera e relê: sair de propósito (Ajustes limpa connected_at) ou voltar
+        // a conectar logo em seguida não é queda.
+        await new Promise((r) => setTimeout(r, 5_000));
+        const now = await getConnectionByInstance(event.instance);
+        if (now && now.connected_at && now.status !== "conectado") notifyWhatsAppDown(shopId);
+      }
     }
     return;
   }

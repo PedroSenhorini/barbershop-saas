@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { sendNotification, setVapidDetails } from "web-push";
-import { buildBookingPush, buildPresencePush, pickRecipients, whenLabel } from "@/lib/push";
+import { buildBookingPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whenLabel } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -116,6 +116,41 @@ export function notifyPresenceConfirmed(args: NewBookingPush): void {
     after(() => send(args, "presence"));
   } catch {
     void send(args, "presence");
+  }
+}
+
+async function sendWhatsAppDown(barbershopId: string): Promise<void> {
+  try {
+    if (!configured()) return;
+    const supabase = createAdminClient();
+    const { data: owners } = await supabase
+      .from("users")
+      .select("id")
+      .eq("barbershop_id", barbershopId)
+      .eq("role", "owner")
+      .eq("active", true)
+      .throwOnError();
+    const ids = (owners ?? []).map((o) => o.id);
+    if (ids.length === 0) return;
+    const { data: devices } = await supabase
+      .from("push_subscriptions")
+      .select("id, endpoint, p256dh, auth")
+      .eq("barbershop_id", barbershopId)
+      .in("user_id", ids)
+      .throwOnError();
+    if (!devices || devices.length === 0) return;
+    await deliver(devices, JSON.stringify(buildWhatsAppDownPush()));
+  } catch (err) {
+    console.error("[push] falha ao avisar queda do WhatsApp:", err);
+  }
+}
+
+/** O WhatsApp da barbearia caiu: avisa o dono no celular (roda depois da resposta). */
+export function notifyWhatsAppDown(barbershopId: string): void {
+  try {
+    after(() => sendWhatsAppDown(barbershopId));
+  } catch {
+    void sendWhatsAppDown(barbershopId);
   }
 }
 

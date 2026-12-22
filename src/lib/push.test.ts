@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBookingPush, buildPresencePush, pickRecipients, whenLabel } from "./push";
+import { buildBookingPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whatsAppNeedsAttention, whenLabel } from "./push";
 
 const TZ = "America/Sao_Paulo";
 // 21/12/2026 10:00 em Brasília.
@@ -71,5 +71,20 @@ describe("buildPresencePush", () => {
     expect(push.title).toBe("Cliente confirmou presença");
     expect(push.body).toBe("João · Corte · amanhã às 15:00");
     expect(push.url).toBe("/admin");
+  });
+});
+
+describe("aviso de WhatsApp desconectado", () => {
+  it("leva o dono para Ajustes", () => {
+    const push = buildWhatsAppDownPush();
+    expect(push.title).toBe("WhatsApp desconectado");
+    expect(push.url).toBe("/admin/ajustes");
+  });
+
+  it("avisa na tela só de quem já conectou e hoje não está conectado", () => {
+    expect(whatsAppNeedsAttention(null)).toBe(false);
+    expect(whatsAppNeedsAttention({ status: "desconectado", connected_at: null })).toBe(false);
+    expect(whatsAppNeedsAttention({ status: "conectado", connected_at: "2026-12-22T10:00:00Z" })).toBe(false);
+    expect(whatsAppNeedsAttention({ status: "desconectado", connected_at: "2026-12-22T10:00:00Z" })).toBe(true);
   });
 });

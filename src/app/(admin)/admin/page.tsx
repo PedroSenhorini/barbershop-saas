@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { getBookableBarbers } from "@/lib/availability";
+import Link from "next/link";
 import { getConnection } from "@/lib/agent/store";
+import { whatsAppNeedsAttention } from "@/lib/push";
 import { getSiteUrl } from "@/lib/site-url";
 import { addDaysIso, formatDayLong, isValidDateIso, todayIso, zonedDateTime } from "@/lib/time";
 import type { AppointmentWithRelations } from "@/lib/supabase/types";
@@ -57,6 +59,8 @@ export default async function AgendaPage({
   const isOwner = profile.role === "owner";
   const showWelcome = isOwner && (params.bemvindo === "1" || totalEver === 0);
 
+  const whatsappDown = isOwner && whatsAppNeedsAttention(whatsapp);
+
   const dayLabel =
     day === today
       ? "Hoje"
@@ -84,6 +88,15 @@ export default async function AgendaPage({
         <Suspense fallback={null}>
           <LostRevenueCard supabase={supabase} />
         </Suspense>
+      )}
+
+      {whatsappDown && (
+        <Link
+          href="/admin/ajustes"
+          className="block rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          <strong>O WhatsApp está desconectado.</strong> Os avisos aos clientes e o agente pararam. Toque aqui para reconectar.
+        </Link>
       )}
 
       <DaySwitcher

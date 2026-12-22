@@ -52,3 +52,17 @@ export function buildPresencePush(input: BookingPushInput): { title: string; bod
     url: "/admin",
   };
 }
+
+/** Aviso ao dono de que o WhatsApp da barbearia caiu (o agente e os avisos param). */
+export function buildWhatsAppDownPush(): { title: string; body: string; url: string } {
+  return {
+    title: "WhatsApp desconectado",
+    body: "Os avisos aos clientes e o agente pararam. Toque para reconectar.",
+    url: "/admin/ajustes",
+  };
+}
+
+/** O aviso na tela só vale para quem já conectou um dia e hoje não está conectado. */
+export function whatsAppNeedsAttention(connection: { status: string; connected_at: string | null } | null): boolean {
+  return Boolean(connection && connection.connected_at && connection.status !== "conectado");
+}
