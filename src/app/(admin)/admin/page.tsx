@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { getBookableBarbers } from "@/lib/availability";
+import { getConnection } from "@/lib/agent/store";
 import { getSiteUrl } from "@/lib/site-url";
 import { addDaysIso, formatDayLong, isValidDateIso, todayIso, zonedDateTime } from "@/lib/time";
 import type { AppointmentWithRelations } from "@/lib/supabase/types";
@@ -23,7 +24,7 @@ export default async function AgendaPage({
   const today = todayIso(tz);
   const day = isValidDateIso(params.dia) ? params.dia : today;
 
-  const [{ data: appointments }, { count: totalEver }, { data: services }, barbers, siteUrl] =
+  const [{ data: appointments }, { count: totalEver }, { data: services }, barbers, siteUrl, whatsapp] =
     await Promise.all([
       supabase
         .from("appointments")
@@ -42,6 +43,7 @@ export default async function AgendaPage({
         .order("price").throwOnError(),
       getBookableBarbers(barbershop.id),
       getSiteUrl(),
+      getConnection(barbershop.id),
     ]);
 
   // Cliente com pacote utilizável: o botão "Finalizar" oferece pagar com ele.
@@ -95,7 +97,7 @@ export default async function AgendaPage({
         <Agenda
           dateIso={day}
           appointments={dayAppointments}
-          barbershop={{ id: barbershop.id, name: barbershop.name, timezone: tz, siteUrl }}
+          barbershop={{ id: barbershop.id, name: barbershop.name, timezone: tz, siteUrl, whatsappAuto: whatsapp?.status === "conectado" }}
           services={services ?? []}
           barbers={barbers}
           currentUserId={profile.id}

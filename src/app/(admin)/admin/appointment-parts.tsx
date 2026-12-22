@@ -48,7 +48,14 @@ import type {
  * selo de resposta do cliente, botão do próximo passo e menu de ações.
  */
 
-export type ShopInfo = { id: string; name: string; timezone: string; siteUrl: string };
+export type ShopInfo = {
+  id: string;
+  name: string;
+  timezone: string;
+  siteUrl: string;
+  /** WhatsApp da barbearia conectado: confirmar já avisa o cliente sozinho. */
+  whatsappAuto?: boolean;
+};
 
 export type Payment = { method: FinishMethod; amount: number };
 
@@ -157,6 +164,14 @@ export function NextStepButton({
   className?: string;
 }) {
   if (a.status === "solicitado") {
+    if (hasPhone(a) && shop.whatsappAuto) {
+      return (
+        <Button className={cn("h-9 gap-1.5", className)} onClick={() => onChangeStatus(a, "confirmado")}>
+          <MessageCircle className="size-4" />
+          Confirmar e avisar no WhatsApp
+        </Button>
+      );
+    }
     return hasPhone(a) ? (
       <a
         href={whatsAppLink(a.customer_phone, confirmationMessage(messageFor(a, shop, dateIso)))}
@@ -362,7 +377,7 @@ export function AppointmentMenu({
         {!inactive && a.status !== "finalizado" && (
           <DropdownMenuItem onClick={copyLink}>Copiar link do cliente</DropdownMenuItem>
         )}
-        {a.status === "solicitado" && (
+        {a.status === "solicitado" && !shop.whatsappAuto && (
           <DropdownMenuItem onClick={() => onChangeStatus(a, "confirmado")}>
             Confirmar sem enviar mensagem
           </DropdownMenuItem>

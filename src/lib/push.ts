@@ -43,3 +43,12 @@ export function buildBookingPush(input: BookingPushInput): { title: string; body
     url: "/admin",
   };
 }
+
+/** Aviso de que o cliente confirmou presença pelo WhatsApp. */
+export function buildPresencePush(input: BookingPushInput): { title: string; body: string; url: string } {
+  return {
+    title: "Cliente confirmou presença",
+    body: `${input.customerName} · ${input.serviceName} · ${input.whenLabel}`,
+    url: "/admin",
+  };
+}

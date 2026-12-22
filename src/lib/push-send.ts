@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { sendNotification, setVapidDetails } from "web-push";
-import { buildBookingPush, pickRecipients, whenLabel } from "@/lib/push";
+import { buildBookingPush, buildPresencePush, pickRecipients, whenLabel } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -58,7 +58,7 @@ async function deliver(devices: Device[], payload: string): Promise<number> {
   return delivered;
 }
 
-async function send(args: NewBookingPush): Promise<void> {
+async function send(args: NewBookingPush, kind: "booking" | "presence" = "booking"): Promise<void> {
   try {
     if (!configured()) return;
     const supabase = createAdminClient();
@@ -85,7 +85,7 @@ async function send(args: NewBookingPush): Promise<void> {
     if (!devices || devices.length === 0) return;
 
     const payload = JSON.stringify(
-      buildBookingPush({
+      (kind === "presence" ? buildPresencePush : buildBookingPush)({
         customerName: args.customerName.slice(0, 40),
         serviceName: service?.name ?? "Serviço",
         whenLabel: whenLabel(args.scheduledAt, args.timezone),
@@ -107,6 +107,15 @@ export function notifyNewBooking(args: NewBookingPush): void {
     after(() => send(args));
   } catch {
     void send(args);
+  }
+}
+
+/** Cliente confirmou presença (pelo WhatsApp): mesmo caminho do aviso de pedido novo. */
+export function notifyPresenceConfirmed(args: NewBookingPush): void {
+  try {
+    after(() => send(args, "presence"));
+  } catch {
+    void send(args, "presence");
   }
 }
 

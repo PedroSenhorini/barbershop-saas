@@ -2,9 +2,10 @@ import { tool } from "ai";
 import { z } from "zod";
 import { bookAppointment, computeAvailability } from "@/lib/availability";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyPresenceConfirmed } from "@/lib/push-send";
 import type { AppointmentStatus, Barbershop, WhatsAppConversation } from "@/lib/supabase/types";
 import { dateIsoInZone, formatDayLong, formatTime } from "@/lib/time";
-import { normalizePhoneWithDdi, phoneVariants, toLocalPhone } from "@/lib/agent/phone";
+import { normalizePhoneWithDdi, phoneVariants, samePhone, toLocalPhone } from "@/lib/agent/phone";
 import { checkCustomerChange, validateSlotDate, validateStart } from "@/lib/agent/rules";
 import { setConversationMode, updateConversation } from "@/lib/agent/store";
 import type { PromptBarber, PromptService } from "@/lib/agent/prompt";
@@ -222,7 +223,7 @@ export function createAgentTools(ctx: AgentContext) {
         const result = await bookAppointment({
           barbershopId: ctx.shop.id,
           serviceId: appt.service_id,
-          barberId: appt.barber_id,
+          barberId: appt.barber_id ?? "",
           scheduledAt: new Date(novo_inicio_iso).toISOString(),
           customerName: appt.customer_name,
           customerPhone: appt.customer_phone,
@@ -259,6 +260,45 @@ export function createAgentTools(ctx: AgentContext) {
         if (error) return { erro: "Não consegui salvar o número agora." };
         ctx.conversation.customer_phone = phone;
         return { ok: true };
+      },
+    }),
+
+    confirmar_presenca: tool({
+      description:
+        "Registra que o cliente CONFIRMOU que vem ao horário (ele respondeu 'confirmo', 'tô lá', 'pode confirmar' a uma mensagem de confirmação ou lembrete). Só vale para horário já confirmado pela barbearia. Avisa a equipe no painel.",
+      inputSchema: z.object({ appointment_id: z.string().uuid() }),
+      execute: async ({ appointment_id }) => {
+        const appt = await loadOwnAppointment(ctx, appointment_id);
+        if (!appt) return { erro: "Agendamento não encontrado." };
+        const phone = customerLocalPhone(ctx);
+        if (!phone || !samePhone(appt.customer_phone, phone)) {
+          return { erro: "Esse agendamento não está no seu número, então não posso mexer nele." };
+        }
+        if (new Date(appt.scheduled_at) <= ctx.now) return { erro: "Esse horário já passou." };
+        if (appt.status === "solicitado") {
+          return { erro: "A barbearia ainda não confirmou esse horário. Diga que ela confirma em seguida e você avisa." };
+        }
+        if (appt.status !== "confirmado") return { erro: "Esse horário não está mais ativo." };
+        const { data } = await createAdminClient()
+          .from("appointments")
+          .update({ customer_confirmed_at: ctx.now.toISOString() })
+          .eq("id", appt.id)
+          .eq("barbershop_id", ctx.shop.id)
+          .eq("status", "confirmado")
+          .is("customer_confirmed_at", null)
+          .select("id");
+        // Já confirmado antes: não avisa a equipe de novo.
+        if (data?.length) {
+          notifyPresenceConfirmed({
+            barbershopId: ctx.shop.id,
+            barberId: appt.barber_id ?? "",
+            customerName: appt.customer_name,
+            serviceId: appt.service_id,
+            scheduledAt: appt.scheduled_at,
+            timezone: tz,
+          });
+        }
+        return { ok: true, confirmado: whenLabel(appt.scheduled_at, tz) };
       },
     }),
 

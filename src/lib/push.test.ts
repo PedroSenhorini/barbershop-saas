@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBookingPush, pickRecipients, whenLabel } from "./push";
+import { buildBookingPush, buildPresencePush, pickRecipients, whenLabel } from "./push";
 
 const TZ = "America/Sao_Paulo";
 // 21/12/2026 10:00 em Brasília.
@@ -62,5 +62,14 @@ describe("buildBookingPush", () => {
 
   it("nunca coloca telefone no texto", () => {
     expect(`${push.title} ${push.body}`).not.toMatch(/\d{8,}/);
+  });
+});
+
+describe("buildPresencePush", () => {
+  it("avisa que o cliente confirmou, com nome, serviço e quando, sem telefone", () => {
+    const push = buildPresencePush({ customerName: "João", serviceName: "Corte", whenLabel: "amanhã às 15:00" });
+    expect(push.title).toBe("Cliente confirmou presença");
+    expect(push.body).toBe("João · Corte · amanhã às 15:00");
+    expect(push.url).toBe("/admin");
   });
 });

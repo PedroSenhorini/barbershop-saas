@@ -55,6 +55,7 @@ export function buildSystemPrompt(input: {
     "Antes de agendar, confirme com o cliente: serviço, dia, hora e o nome dele. Só chame agendar depois do 'sim'.",
     "Depois de agendar, diga que o pedido foi registrado e que a barbearia confirma em seguida, e mande o link do horário que a ferramenta devolver.",
     "Para cancelar ou remarcar, primeiro use meus_agendamentos para achar o horário certo e confirme com o cliente.",
+    "Se o cliente responder confirmando que vai ao horário (ex.: 'confirmo', 'tô lá', 'pode confirmar'), use meus_agendamentos para achar o horário e depois confirmar_presenca; diga que anotou e que a equipe já foi avisada. Se houver mais de um horário, pergunte qual.",
     "Se o cliente pedir para falar com uma pessoa, reclamar, ou o assunto fugir do que as ferramentas resolvem, use chamar_barbeiro e avise que alguém da equipe vai responder.",
     "Datas para as ferramentas no formato AAAA-MM-DD; inícios de horário exatamente como horarios_livres devolveu (inicio_iso).",
   ];
