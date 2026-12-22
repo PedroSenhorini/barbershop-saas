@@ -62,6 +62,15 @@ export function buildWhatsAppDownPush(): { title: string; body: string; url: str
   };
 }
 
+/** Aviso ao dono de que o teto de "recebemos seu pedido" estourou (ver NOTICE_LIMITS). */
+export function buildNoticesPausedPush(): { title: string; body: string; url: string } {
+  return {
+    title: "Muitos pedidos em pouco tempo",
+    body: "Para proteger seu número, o aviso de pedido recebido parou por enquanto. Confira se os pedidos são de verdade.",
+    url: "/admin",
+  };
+}
+
 /** O aviso na tela só vale para quem já conectou um dia e hoje não está conectado. */
 export function whatsAppNeedsAttention(connection: { status: string; connected_at: string | null } | null): boolean {
   return Boolean(connection && connection.connected_at && connection.status !== "conectado");

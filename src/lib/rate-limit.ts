@@ -42,10 +42,32 @@ export function ipFromHeaders(h: { get(name: string): string | null }): string |
   return first || null;
 }
 
-/** Chave opaca: escopo + hash do IP. O mesmo IP gera chaves diferentes por formulário. */
-export function rateLimitKey(scope: string, ip: string): string {
-  const hash = createHash("sha256").update(ip).digest("hex").slice(0, 32);
+/** Chave opaca: escopo + hash (do IP, do telefone…). O mesmo IP gera chaves diferentes por formulário. */
+export function rateLimitKey(scope: string, subject: string): string {
+  const hash = createHash("sha256").update(subject).digest("hex").slice(0, 32);
   return `${scope}:${hash}`;
+}
+
+/**
+ * Conta mais um para `subject` na regra. Devolve "error" quando o contador não
+ * responde: quem chama decide se deixa passar ou não.
+ */
+export async function hitRateLimit(rule: RateLimitRule, subject: string): Promise<"ok" | "blocked" | "error"> {
+  try {
+    const { data, error } = await createAdminClient().rpc("rate_limit_hit", {
+      p_key: rateLimitKey(rule.scope, subject),
+      p_window_seconds: rule.windowSeconds,
+      p_max: rule.max,
+    });
+    if (error) {
+      console.error(`[rate-limit] ${rule.scope} falhou:`, error.message);
+      return "error";
+    }
+    return data === false ? "blocked" : "ok";
+  } catch (e) {
+    console.error(`[rate-limit] ${rule.scope}, erro inesperado:`, e);
+    return "error";
+  }
 }
 
 /** true = pode seguir; false = passou do limite. */
@@ -53,17 +75,7 @@ export async function allowRequest(rule: RateLimitRule): Promise<boolean> {
   try {
     const ip = ipFromHeaders(await headers());
     if (!ip) return true;
-
-    const { data, error } = await createAdminClient().rpc("rate_limit_hit", {
-      p_key: rateLimitKey(rule.scope, ip),
-      p_window_seconds: rule.windowSeconds,
-      p_max: rule.max,
-    });
-    if (error) {
-      console.error("[rate-limit] falhou, liberando o pedido:", error.message);
-      return true;
-    }
-    return data !== false;
+    return (await hitRateLimit(rule, ip)) !== "blocked";
   } catch (e) {
     console.error("[rate-limit] erro inesperado, liberando o pedido:", e);
     return true;

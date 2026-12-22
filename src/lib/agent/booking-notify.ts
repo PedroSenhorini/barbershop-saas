@@ -1,17 +1,43 @@
 import { after } from "next/server";
+import { NOTICE_LIMITS } from "@/lib/agent/limits";
 import { getConnection, insertMessage, upsertConversation } from "@/lib/agent/store";
 import { sendText } from "@/lib/evolution";
+import { notifyNoticesPaused } from "@/lib/push-send";
+import { hitRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dateIsoInZone, formatDayLong, formatTime } from "@/lib/time";
 import { bookingReceivedMessage, confirmationMessage, declineMessage, toWhatsAppNumber } from "@/lib/whatsapp";
 
 /**
  * Mensagem automática pelo WhatsApp da barbearia quando o cliente marca:
- * "received" na hora do pedido (com boas-vindas se for a primeira vez dele) e
- * "confirmed" quando a equipe confirma e "declined" quando recusa. Só sai se o WhatsApp estiver conectado
- * e nunca derruba o agendamento: qualquer falha vira só um log.
+ * "received" na hora do pedido (com boas-vindas se for a primeira vez dele, e com
+ * teto por telefone e por barbearia), "confirmed" quando a equipe confirma e
+ * "declined" quando recusa. Só sai se o WhatsApp estiver conectado e nunca
+ * derruba o agendamento: qualquer falha vira só um log.
  */
 export type BookingNotice = { appointmentId: string; kind: "received" | "confirmed" | "declined" };
+
+/**
+ * Teto do aviso "recebemos seu pedido" (ver NOTICE_LIMITS). Do mais específico
+ * para o mais geral, parando no primeiro que barrar: um telefone insistente não
+ * gasta a cota da barbearia. Contador fora do ar também barra: o agendamento já
+ * está salvo, e um aviso a menos custa menos que o número bloqueado.
+ */
+async function receivedNoticeAllowed(barbershopId: string, phone: string): Promise<boolean> {
+  const byPhone = await hitRateLimit(NOTICE_LIMITS.phoneDay, `${barbershopId}:${phone}`);
+  if (byPhone !== "ok") return false;
+
+  for (const rule of [NOTICE_LIMITS.shopHour, NOTICE_LIMITS.shopDay]) {
+    const byShop = await hitRateLimit(rule, barbershopId);
+    if (byShop === "ok") continue;
+    if (byShop === "blocked") {
+      console.warn(`[aviso-agendamento] teto ${rule.scope} atingido em ${barbershopId}`);
+      if ((await hitRateLimit(NOTICE_LIMITS.ownerAlert, barbershopId)) === "ok") notifyNoticesPaused(barbershopId);
+    }
+    return false;
+  }
+  return true;
+}
 
 async function send({ appointmentId, kind }: BookingNotice) {
   try {
@@ -34,6 +60,10 @@ async function send({ appointmentId, kind }: BookingNotice) {
       .eq("id", appt.barbershop_id)
       .maybeSingle();
     if (!shop) return;
+
+    // Antes de mexer em Conversas: aviso barrado não deixa conversa vazia.
+    const phone = toWhatsAppNumber(appt.customer_phone);
+    if (kind === "received" && !(await receivedNoticeAllowed(appt.barbershop_id, phone))) return;
 
     let welcome = false;
     if (kind === "received") {
@@ -62,7 +92,6 @@ async function send({ appointmentId, kind }: BookingNotice) {
           ? declineMessage(data)
           : bookingReceivedMessage({ ...data, welcome });
 
-    const phone = toWhatsAppNumber(appt.customer_phone);
     const conversation = await upsertConversation(appt.barbershop_id, {
       remoteJid: `${phone}@s.whatsapp.net`,
       phone,

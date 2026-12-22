@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { sendNotification, setVapidDetails } from "web-push";
-import { buildBookingPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whenLabel } from "@/lib/push";
+import { buildBookingPush, buildNoticesPausedPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whenLabel } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -119,7 +119,8 @@ export function notifyPresenceConfirmed(args: NewBookingPush): void {
   }
 }
 
-async function sendWhatsAppDown(barbershopId: string): Promise<void> {
+/** Manda um aviso só para os donos da barbearia. */
+async function sendToOwners(barbershopId: string, payload: object): Promise<void> {
   try {
     if (!configured()) return;
     const supabase = createAdminClient();
@@ -139,19 +140,28 @@ async function sendWhatsAppDown(barbershopId: string): Promise<void> {
       .in("user_id", ids)
       .throwOnError();
     if (!devices || devices.length === 0) return;
-    await deliver(devices, JSON.stringify(buildWhatsAppDownPush()));
+    await deliver(devices, JSON.stringify(payload));
   } catch (err) {
-    console.error("[push] falha ao avisar queda do WhatsApp:", err);
+    console.error("[push] falha ao avisar o dono:", err);
+  }
+}
+
+function notifyOwners(barbershopId: string, payload: object): void {
+  try {
+    after(() => sendToOwners(barbershopId, payload));
+  } catch {
+    void sendToOwners(barbershopId, payload);
   }
 }
 
 /** O WhatsApp da barbearia caiu: avisa o dono no celular (roda depois da resposta). */
 export function notifyWhatsAppDown(barbershopId: string): void {
-  try {
-    after(() => sendWhatsAppDown(barbershopId));
-  } catch {
-    void sendWhatsAppDown(barbershopId);
-  }
+  notifyOwners(barbershopId, buildWhatsAppDownPush());
+}
+
+/** O teto do aviso de pedido recebido estourou: avisa o dono no celular. */
+export function notifyNoticesPaused(barbershopId: string): void {
+  notifyOwners(barbershopId, buildNoticesPausedPush());
 }
 
 /** Aviso de teste para os aparelhos da própria pessoa. Devolve quantos receberam. */

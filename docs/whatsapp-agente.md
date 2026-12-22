@@ -93,6 +93,18 @@ Vercel (cron de hora em hora) só se compensar por outros motivos.
 Se precisar de mais, chame a mesma rota de hora em hora por um agendador externo (ex.: Railway
 Cron), com o header `Authorization: Bearer <CRON_SECRET>`. Ninguém recebe duas vezes.
 
+### Teto do aviso de pedido recebido
+
+O "recebemos seu pedido" sai sozinho quando alguém marca pelo site, com o telefone que a pessoa
+digitou. Para ninguém usar isso contra o número da barbearia, há um teto (`NOTICE_LIMITS` em
+`src/lib/agent/limits.ts`): 3 por dia para o mesmo telefone, 20 por hora e 60 por dia por barbearia.
+
+- O agendamento entra normalmente; só a mensagem automática não sai.
+- Confirmar e recusar são toques da equipe: saem sempre e não gastam a cota.
+- Quando o teto da barbearia estoura, o dono recebe um aviso no celular, uma vez por dia.
+- Se o contador (`rate_limit_hit`) não responder, a mensagem não sai.
+- O dia vira à meia-noite UTC (21h em Brasília). O telefone vai para o contador em hash.
+
 ## 3. Banco
 
 Rode o `supabase/schema.sql` inteiro de novo no SQL Editor do Supabase (é idempotente). Ele cria

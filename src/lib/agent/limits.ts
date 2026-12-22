@@ -18,6 +18,28 @@ export const AI_TIMEOUT_MS = 25_000;
 /** Intervalo mínimo entre lembretes da mesma instância (anti-bloqueio). */
 export const REMINDER_GAP_MS = 8_000;
 
+const HOUR_S = 60 * 60;
+const DAY_S = 24 * HOUR_S;
+
+/**
+ * Teto do aviso automático de "recebemos seu pedido". Só ele: é o único que uma
+ * pessoa sem login dispara, e com o telefone que ela quiser. Muita mensagem para
+ * desconhecidos pode fazer o WhatsApp bloquear o número da barbearia.
+ * Confirmar e recusar são toques da equipe e não entram nesta conta.
+ *
+ * Folga: uma barbearia com 3 barbeiros faz uns 60 atendimentos num sábado cheio.
+ * Janela máxima de 1 dia (o banco apaga contadores mais velhos); o dia vira à
+ * meia-noite UTC, 21h em Brasília.
+ */
+export const NOTICE_LIMITS = {
+  /** Mesmo telefone na mesma barbearia: quem marca, cancela e marca de novo. */
+  phoneDay: { scope: "aviso-telefone", max: 3, windowSeconds: DAY_S },
+  shopHour: { scope: "aviso-barbearia-hora", max: 20, windowSeconds: HOUR_S },
+  shopDay: { scope: "aviso-barbearia-dia", max: 60, windowSeconds: DAY_S },
+  /** O dono fica sabendo que o teto estourou, uma vez por dia. */
+  ownerAlert: { scope: "aviso-teto-dono", max: 1, windowSeconds: DAY_S },
+} as const;
+
 /** Quanto esperar antes de responder para respeitar o intervalo mínimo. */
 export function replyWaitMs(lastAgentReplyAt: number | null, now: number) {
   if (lastAgentReplyAt === null) return 0;

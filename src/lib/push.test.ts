@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBookingPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whatsAppNeedsAttention, whenLabel } from "./push";
+import { buildBookingPush, buildNoticesPausedPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whatsAppNeedsAttention, whenLabel } from "./push";
 
 const TZ = "America/Sao_Paulo";
 // 21/12/2026 10:00 em Brasília.
@@ -71,6 +71,14 @@ describe("buildPresencePush", () => {
     expect(push.title).toBe("Cliente confirmou presença");
     expect(push.body).toBe("João · Corte · amanhã às 15:00");
     expect(push.url).toBe("/admin");
+  });
+});
+
+describe("aviso de teto atingido", () => {
+  it("leva o dono para a agenda, para conferir os pedidos", () => {
+    const push = buildNoticesPausedPush();
+    expect(push.url).toBe("/admin");
+    expect(push.body).toContain("aviso de pedido recebido parou");
   });
 });
 
