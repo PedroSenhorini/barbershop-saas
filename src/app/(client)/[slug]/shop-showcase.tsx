@@ -120,7 +120,8 @@ export function ShopAbout({
 
       {shop.about && <p className="whitespace-pre-line text-sm text-muted-foreground">{shop.about}</p>}
 
-      {barbers.length > 1 && (
+      {/* Um barbeiro só: aparece quando há foto; sem ela, seria só uma inicial solta. */}
+      {(barbers.length > 1 || barbers.some((b) => photoUrl(b.avatar_url))) && (
         <div className="space-y-3">
           <h3 className="text-sm font-medium">Quem atende</h3>
           <ul className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
