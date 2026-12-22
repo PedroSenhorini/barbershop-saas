@@ -144,6 +144,18 @@
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Segurar o dedo num botão não seleciona o texto dele. */
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* No agendamento, puxar a tela para baixo recarregaria e apagaria as escolhas.
+     No painel fica ligado: lá, puxar atualiza a agenda. */
+  html:has([data-booking-flow]) {
+    overscroll-behavior-y: none;
+  }
   /* iPhone dá zoom em campos com fonte menor que 16px: garante no celular. */
   @media (max-width: 767px) {
     input,

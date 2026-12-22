@@ -10,7 +10,7 @@ export default function Image() {
     (
       <OgCard
         title="Agenda online para barbearias"
-        subtitle="Seus clientes agendam pelo link. Você confirma pelo WhatsApp com um toque."
+        subtitle="Seus clientes agendam pelo link. Você confirma com um toque e o aviso vai pelo WhatsApp."
         badge="Talco"
       />
     ),

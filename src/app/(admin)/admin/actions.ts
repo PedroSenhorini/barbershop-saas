@@ -234,7 +234,7 @@ const manualSchema = z.object({
   serviceId: z.string().uuid(),
   barberId: z.string().uuid().nullable(),
   scheduledAt: z.string().datetime(),
-  customerName: z.string().trim().min(2, "Informe o nome do cliente."),
+  customerName: z.string().trim().min(2, "Informe o nome do cliente.").max(120, "Nome muito longo."),
   customerPhone: z
     .string()
     .transform(onlyDigits)

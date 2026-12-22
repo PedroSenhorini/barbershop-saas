@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import {
   Bell,
@@ -29,12 +29,11 @@ import { formatCurrency, formatDuration, initials, maskPhone } from "@/lib/forma
 import { formatDayLong, formatDayShort } from "@/lib/time";
 import { customerNoticeMessage, whatsAppLink, whatsAppShareLink } from "@/lib/whatsapp";
 import type { BookableBarber, BookingDeposit, Slot } from "@/lib/availability";
+import { depthFromHistory, stepFromHistory, type BookingHistoryState, type BookingStep as Step } from "@/lib/booking-steps";
 import type { Service } from "@/lib/supabase/types";
 import { DepositBlock } from "../deposit-block";
 import { createAppointment, getSlots } from "./actions";
 import { ShopAbout, ShopHero, type ShowcaseShop } from "./shop-showcase";
-
-type Step = "service" | "barber" | "datetime" | "details" | "success";
 
 type PublicBarbershop = ShowcaseShop & {
   id: string;
@@ -42,6 +41,7 @@ type PublicBarbershop = ShowcaseShop & {
   active: boolean;
 };
 
+const MAX_NAME = 80;
 const SAVED_CUSTOMER_KEY = "barbearia:cliente";
 
 function readSavedCustomer(): { name: string; phone: string } {
@@ -99,6 +99,40 @@ export function BookingFlow({
 
   const selectedBarber = barbers.find((b) => b.id === (barberId ?? assignedBarberId));
 
+  // Voltar do celular (ou do navegador): anda uma etapa, sem sair da página.
+  const onHistoryMove = useEffectEvent((state: unknown) => {
+    setStep(stepFromHistory(state, step, { service: !!service, date: !!dateIso, slot: !!slot }));
+  });
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => onHistoryMove(event.state);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Recarregou no meio do caminho: as escolhas sumiram, então as etapas antigas
+  // saem do caminho do voltar. O ref evita repetir no modo estrito do React.
+  const rewoundOnLoad = useRef(false);
+  useEffect(() => {
+    if (rewoundOnLoad.current) return;
+    rewoundOnLoad.current = true;
+    rewindHistory();
+  }, []);
+
+  // Horário reservado: o voltar passa a sair da página, não reabre o formulário.
+  useEffect(() => {
+    if (step === "success") rewindHistory();
+  }, [step]);
+
+  function advance(next: Step) {
+    const state: BookingHistoryState = {
+      bookingStep: next,
+      bookingDepth: depthFromHistory(window.history.state) + 1,
+    };
+    window.history.pushState(state, "");
+    window.scrollTo({ top: 0, behavior: "instant" });
+    setStep(next);
+  }
+
   function loadSlots(nextDate: string, forService: Service, forBarber: string | null) {
     setDateIso(nextDate);
     setSlot(null);
@@ -114,14 +148,14 @@ export function BookingFlow({
   }
 
   function goToDatetime(forService: Service, forBarber: string | null) {
-    setStep("datetime");
+    advance("datetime");
     const firstOpen = days.find((d) => d.open);
     if (firstOpen) loadSlots(dateIso ?? firstOpen.iso, forService, forBarber);
   }
 
   function pickService(next: Service) {
     setService(next);
-    if (hasBarberChoice) setStep("barber");
+    if (hasBarberChoice) advance("barber");
     else goToDatetime(next, null);
   }
 
@@ -132,6 +166,10 @@ export function BookingFlow({
   }
 
   function goBack() {
+    if (depthFromHistory(window.history.state) > 0) {
+      window.history.back();
+      return;
+    }
     const index = steps.indexOf(step);
     if (index > 0) setStep(steps[index - 1]);
   }
@@ -157,6 +195,7 @@ export function BookingFlow({
         setTurnstileToken(null);
         setTurnstileKey((k) => k + 1);
         if (dateIso) loadSlots(dateIso, service, barberId);
+        if (step === "details") goBack();
         setStep("datetime");
         return;
       }
@@ -200,13 +239,16 @@ export function BookingFlow({
   }
 
   const stepIndex = steps.indexOf(step);
-  const nameError = customer.name.trim().length < 2 ? "Digite seu nome." : null;
+  const nameLength = customer.name.trim().length;
+  const nameError =
+    nameLength < 2 ? "Digite seu nome." : nameLength > MAX_NAME ? "Nome muito longo. Use só nome e sobrenome." : null;
   const phoneError = [10, 11].includes(customer.phone.replace(/\D/g, "").length)
     ? null
     : "Digite o WhatsApp com DDD, ex.: (11) 91234-5678.";
 
   return (
-    <div className="flex flex-1 flex-col">
+    // data-booking-flow: globals.css desliga o "puxar para atualizar" aqui.
+    <div data-booking-flow className="flex flex-1 flex-col">
       {step === "service" ? (
         <ShopHeader barbershop={barbershop} />
       ) : step !== "success" ? (
@@ -254,9 +296,12 @@ export function BookingFlow({
                   <Scissors className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{s.name}</p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-medium wrap-anywhere">{s.name}</p>
+                    <p className="shrink-0 font-semibold tabular-nums">{formatCurrency(s.price)}</p>
+                  </div>
                   {s.description && (
-                    <p className="line-clamp-2 text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground wrap-anywhere">
                       {s.description}
                     </p>
                   )}
@@ -265,7 +310,6 @@ export function BookingFlow({
                     {formatDuration(s.duration_minutes)}
                   </p>
                 </div>
-                <p className="font-semibold">{formatCurrency(s.price)}</p>
               </button>
             ))}
             <ShopAbout shop={barbershop} barbers={barbers} />
@@ -296,7 +340,7 @@ export function BookingFlow({
 
         {step === "datetime" && service && (
           <div className="flex flex-col gap-5">
-            <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+            <div className="-mx-5 flex gap-2 overflow-x-auto overscroll-x-contain px-5 pb-1 [scrollbar-width:none]">
               {days.map((d) => {
                 const label = formatDayShort(d.iso);
                 const selected = d.iso === dateIso;
@@ -349,7 +393,7 @@ export function BookingFlow({
                         key={s.iso}
                         onClick={() => {
                           setSlot(s);
-                          setStep("details");
+                          advance("details");
                         }}
                         className={cn(
                           "h-11 rounded-lg border text-base font-medium transition hover:border-primary active:scale-[0.97] md:text-sm",
@@ -396,6 +440,8 @@ export function BookingFlow({
               <Input
                 id="name"
                 autoComplete="name"
+                enterKeyHint="next"
+                maxLength={MAX_NAME}
                 className="h-12 text-base"
                 value={customer.name}
                 onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
@@ -411,6 +457,7 @@ export function BookingFlow({
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel-national"
+                enterKeyHint="done"
                 className="h-12 text-base"
                 value={maskPhone(customer.phone)}
                 onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
@@ -480,6 +527,7 @@ export function BookingFlow({
             <Button
               variant="ghost"
               onClick={() => {
+                rewindHistory();
                 setSlot(null);
                 setDateIso(null);
                 setBarberId(null);
@@ -520,6 +568,12 @@ export function BookingFlow({
       </div>
     </div>
   );
+}
+
+/** Volta à primeira entrada do agendamento no histórico, sem sair da página. */
+function rewindHistory() {
+  const depth = depthFromHistory(window.history.state);
+  if (depth > 0) window.history.go(-depth);
 }
 
 /**
@@ -659,8 +713,8 @@ function Summary({
   return (
     <div className="space-y-2 rounded-xl border bg-muted/40 p-4 text-sm">
       <div className="flex justify-between gap-2">
-        <p className="font-medium">{service.name}</p>
-        <p className="font-semibold">{formatCurrency(service.price)}</p>
+        <p className="min-w-0 font-medium wrap-anywhere">{service.name}</p>
+        <p className="shrink-0 font-semibold">{formatCurrency(service.price)}</p>
       </div>
       <p className="flex items-center gap-2 text-muted-foreground">
         <Clock className="size-4" />

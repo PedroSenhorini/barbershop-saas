@@ -6,11 +6,28 @@ import { getBookableBarbers } from "@/lib/availability";
 import { normalizeSource } from "@/lib/labels";
 import { loadPublicBarbershop } from "@/lib/public-barbershop";
 import { hoursForDate, openStatus, weekSchedule } from "@/lib/hours";
+import { countByService, orderServices } from "@/lib/service-order";
 import { addDaysIso, todayIso } from "@/lib/time";
 import { BookingFlow } from "./booking-flow";
 
 /** Quantos dias à frente o cliente pode agendar. */
 const BOOKING_WINDOW_DAYS = 21;
+/** Período usado para saber quais serviços são os mais pedidos. */
+const POPULAR_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
+
+/** Só ordena a lista: se a leitura falhar, a página abre na ordem padrão. */
+async function serviceCounts(barbershopId: string) {
+  const { data, error } = await createAdminClient()
+    .from("appointments")
+    .select("service_id")
+    .eq("barbershop_id", barbershopId)
+    .neq("status", "cancelado")
+    .gte("scheduled_at", new Date(Date.now() - POPULAR_WINDOW_MS).toISOString())
+    .order("scheduled_at", { ascending: false })
+    .limit(500);
+  if (error) console.error("[agendar] falha ao contar serviços:", error.message);
+  return countByService(data ?? []);
+}
 
 export async function generateMetadata({
   params,
@@ -49,7 +66,7 @@ export default async function BookingPage({
   if (!barbershop) notFound();
 
   const supabase = createAdminClient();
-  const [{ data: services }, barbers] = await Promise.all([
+  const [{ data: services }, barbers, counts] = await Promise.all([
     supabase
       .from("services")
       .select("id, barbershop_id, name, description, price, duration_minutes, active, created_at")
@@ -57,6 +74,7 @@ export default async function BookingPage({
       .eq("active", true)
       .order("price").throwOnError(),
     getBookableBarbers(barbershop.id),
+    serviceCounts(barbershop.id),
   ]);
 
   const today = todayIso(barbershop.timezone);
@@ -93,7 +111,7 @@ export default async function BookingPage({
           about: barbershop.about,
           instagram: barbershop.instagram,
         }}
-        services={services ?? []}
+        services={orderServices(services ?? [], counts)}
         barbers={barbers}
         days={days}
         todayIso={today}

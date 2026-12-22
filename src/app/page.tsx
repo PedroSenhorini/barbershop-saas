@@ -21,7 +21,7 @@ const STEPS = [
   },
   {
     title: "Confirme com um toque",
-    description: "Chegou agendamento? Toque em “Confirmar no WhatsApp” e a mensagem já vai pronta para o cliente.",
+    description: "Chegou agendamento? Toque em confirmar. Com o seu WhatsApp conectado, o aviso vai sozinho para o cliente.",
   },
 ];
 
@@ -39,7 +39,7 @@ const SHOWCASE: ShowcaseItem[] = [
     eyebrow: "Para você",
     title: "O dia inteiro na palma da mão",
     description:
-      "Veja quem vem, quanto está previsto e o que já entrou. Chegou pedido novo? Toque em “Confirmar no WhatsApp” e a mensagem já vai pronta.",
+      "Veja quem vem, quanto está previsto e o que já entrou. Chegou pedido novo? Você confirma na agenda e, com o WhatsApp conectado, o cliente recebe a mensagem na hora.",
     src: "/landing/agenda.png",
     alt: "Agenda do dia no celular, com os horários, os clientes e o faturamento previsto",
   },
@@ -176,7 +176,7 @@ export default function LandingPage() {
                 </span>
               </h1>
               <p className="lp-rise max-w-lg text-lg leading-relaxed text-white/80" style={{ "--d": "0.3s" } as React.CSSProperties}>
-                O cliente agenda pelo seu link, sem baixar app, e você confirma com um toque no WhatsApp.
+                O cliente agenda pelo seu link, sem baixar app. Você confirma com um toque e o aviso chega no WhatsApp dele.
                 {" "}{TRIAL_DAYS} dias para testar, depois {formatCurrency(ENTRY.price)} por mês.
               </p>
               <div className="lp-rise flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ "--d": "0.42s" } as React.CSSProperties}>

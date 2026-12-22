@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   title: "Talco — agenda online para barbearia, com confirmação no WhatsApp",
   alternates: { canonical: "./" },
   description:
-    "Seus clientes agendam sozinhos pelo link, você confirma pelo WhatsApp com um toque.",
+    "Seus clientes agendam sozinhos pelo link. Você confirma com um toque e o aviso chega no WhatsApp deles.",
   appleWebApp: {
     capable: true,
     title: "Talco",

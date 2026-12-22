@@ -57,7 +57,7 @@ const createAppointmentSchema = z.object({
   serviceId: z.string().uuid(),
   barberId: z.string().uuid().nullable(),
   scheduledAt: z.string().datetime(),
-  customerName: z.string().trim().min(2, "Informe seu nome."),
+  customerName: z.string().trim().min(2, "Informe seu nome.").max(80, "Nome muito longo. Use só nome e sobrenome."),
   customerPhone: z
     .string()
     .transform(onlyDigits)
