@@ -1,3 +1,16 @@
+import type { WhatsAppMessage } from "@/lib/supabase/types";
+
+export const FALLBACK_REPLY = "Já vou te responder, um instante 🙂";
+export const HANDOFF_REPLY = "Vou chamar alguém da equipe pra te ajudar, já já te respondem 🙂";
+export const MEDIA_REPLY =
+  "Por aqui eu só consigo ler mensagens de texto 🙂 Já chamei alguém da equipe para te ajudar.";
+const CANNED_REPLIES = [FALLBACK_REPLY, HANDOFF_REPLY, MEDIA_REPLY];
+
+/** O agente ainda não se apresentou: os avisos prontos acima não dizem que ele é automático. */
+export function isFirstContact(history: Pick<WhatsAppMessage, "author" | "body">[]): boolean {
+  return !history.some((m) => m.author === "agente" && !CANNED_REPLIES.includes(m.body));
+}
+
 /**
  * O que não pode depender de a IA lembrar: se apresentar na primeira resposta e
  * mandar o link da agenda, uma vez, junto com os horários. Se a IA já escreveu,

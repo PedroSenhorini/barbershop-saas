@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completeReply } from "@/lib/agent/complete-reply";
+import { completeReply, FALLBACK_REPLY, isFirstContact, MEDIA_REPLY } from "@/lib/agent/complete-reply";
 
 const LINK = "https://talco.test/ze?origem=whatsapp";
 const base = {
@@ -40,5 +40,23 @@ describe("completeReply", () => {
 
   it("acabou de agendar: não manda o link da agenda", () => {
     expect(completeReply({ ...base, offeredSlots: true, booked: true })).toBe(base.reply);
+  });
+});
+
+describe("isFirstContact", () => {
+  const cliente = { author: "cliente" as const, body: "Oi" };
+
+  it("sem resposta do agente, ainda é o primeiro contato", () => {
+    expect(isFirstContact([cliente, { author: "barbeiro", body: "Fala!" }])).toBe(true);
+  });
+
+  it("aviso pronto (falha da IA, áudio) não conta como apresentação", () => {
+    expect(
+      isFirstContact([cliente, { author: "agente", body: FALLBACK_REPLY }, { author: "agente", body: MEDIA_REPLY }]),
+    ).toBe(true);
+  });
+
+  it("depois de uma resposta de verdade, não se apresenta de novo", () => {
+    expect(isFirstContact([cliente, { author: "agente", body: "Tenho 9h e 14h." }])).toBe(false);
   });
 });

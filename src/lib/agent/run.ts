@@ -12,7 +12,7 @@ import {
   exceededDailyLimit,
   replyWaitMs,
 } from "@/lib/agent/limits";
-import { completeReply } from "@/lib/agent/complete-reply";
+import { completeReply, FALLBACK_REPLY, HANDOFF_REPLY, isFirstContact } from "@/lib/agent/complete-reply";
 import { handOff } from "@/lib/agent/handoff";
 import { AGENT_PROVIDER_OPTIONS, agentModel } from "@/lib/agent/model";
 import { buildSystemPrompt } from "@/lib/agent/prompt";
@@ -29,10 +29,6 @@ import { createAgentTools, type AgentContext } from "@/lib/agent/tools";
 
 /** Espera curta para juntar mensagens mandadas em sequência. */
 const BURST_DEBOUNCE_MS = 1_500;
-export const FALLBACK_REPLY = "Já vou te responder, um instante 🙂";
-const HANDOFF_REPLY = "Vou chamar alguém da equipe pra te ajudar, já já te respondem 🙂";
-export const MEDIA_REPLY =
-  "Por aqui eu só consigo ler mensagens de texto 🙂 Já chamei alguém da equipe para te ajudar.";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -126,7 +122,7 @@ export async function replyToConversation(input: { conversationId: string; trigg
   };
 
   const bookingUrl = sourceLink(`${input.siteUrl}/${shop.slug}`, "whatsapp");
-  const firstContact = !history.some((m) => m.author === "agente");
+  const firstContact = isFirstContact(history);
   let reply: string;
   try {
     const result = await generateText({

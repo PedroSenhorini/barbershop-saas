@@ -1,7 +1,8 @@
 import { connectedPhone } from "@/lib/evolution";
 import { handOff } from "@/lib/agent/handoff";
 import { decideInbound } from "@/lib/agent/limits";
-import { MEDIA_REPLY, replyToConversation, sendAndRecord } from "@/lib/agent/run";
+import { MEDIA_REPLY } from "@/lib/agent/complete-reply";
+import { replyToConversation, sendAndRecord } from "@/lib/agent/run";
 import {
   getConnectionByInstance,
   insertMessage,
