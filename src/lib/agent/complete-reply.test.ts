@@ -43,6 +43,26 @@ describe("completeReply", () => {
   });
 });
 
+describe("completeReply: código interno", () => {
+  const id = "975a0373-7846-4ec2-9b07-2e2fd753059e";
+
+  it("tira o código do agendamento com o parêntese em volta", () => {
+    const reply = `Cancelar o corte de quinta, 24/12, às 10h (appointment_id: ${id}). Confirma?`;
+    expect(completeReply({ ...base, reply })).toBe("Cancelar o corte de quinta, 24/12, às 10h. Confirma?");
+  });
+
+  it("tira também solto ou com crase, sem mexer no resto", () => {
+    expect(completeReply({ ...base, reply: `Corte às 10h, ID: \`${id}\`\n\nConfirma (sim ou não)?` })).toBe(
+      "Corte às 10h\n\nConfirma (sim ou não)?",
+    );
+  });
+
+  it("não mexe no link do agendamento", () => {
+    const reply = "Veja aqui: https://talco.test/h/d6ccc588ef6d4a128f420c7c7f267e14";
+    expect(completeReply({ ...base, reply })).toBe(reply);
+  });
+});
+
 describe("isFirstContact", () => {
   const cliente = { author: "cliente" as const, body: "Oi" };
 
