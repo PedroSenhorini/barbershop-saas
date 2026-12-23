@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:ia": "tsx scripts/agente-ia.mts",
     "test:whatsapp": "tsx scripts/whatsapp-e2e/run.mts",
     "etapas": "node scripts/etapas.mjs",
     "progresso": "node scripts/progresso.mjs"

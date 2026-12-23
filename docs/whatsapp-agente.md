@@ -75,8 +75,9 @@ Em Project Settings → Environment Variables (Production):
 | `CRON_SECRET` | segredo aleatório; a Vercel manda `Authorization: Bearer <CRON_SECRET>` no cron |
 | `NEXT_PUBLIC_SITE_URL` | recomendado: o domínio do app, usado no webhook e nos links `/h/<token>` |
 
-**IA grátis (Groq).** Usa `openai/gpt-oss-120b` e, se ele recusar, `openai/gpt-oss-20b`
-(`src/lib/agent/model.ts`). Limite grátis por modelo, conferido em 23/12/2026: 10 pedidos por minuto,
+**IA grátis (Groq).** Usa `qwen/qwen3.8-27b` e, se ele recusar, `openai/gpt-oss-120b`
+(`src/lib/agent/model.ts`). `npm run test:ia` conversa com a IA de verdade, com
+agenda de mentira (gasta uns 10 pedidos da cota). Limite grátis por modelo, conferido em 23/12/2026: 10 pedidos por minuto,
 100 por dia, 8 mil tokens por minuto, somando **todas** as barbearias. Cada resposta gasta de 1 a 5
 pedidos. Acabou a cota: o cliente recebe "Já vou te responder" e o dono é avisado. Serve para testar e
 demonstrar; com clientes pagando, apague a variável e volte ao AI Gateway.
@@ -201,7 +202,8 @@ do app (15 s); `logout` devolve 400 se nunca conectou e 500 durante a reconexão
 
 - Responde só sobre a barbearia, em português, curto; nunca inventa preço, serviço ou horário.
 - Na primeira resposta se apresenta como assistente automático e oferece falar com uma pessoa.
-- Quando o cliente quer marcar, atende por ali e manda uma vez o link da agenda (`?origem=whatsapp`).
+- Quando oferece horários, manda uma vez o link da agenda (`?origem=whatsapp`). O link e a apresentação
+  da primeira resposta são garantidos pelo código (`complete-reply.ts`), não pela IA.
 - Vendedor, parceria, emprego ou pesquisa: passa para a equipe e não opina, negocia nem conta que
   sistemas a barbearia usa em nome do dono.
 - Confirma serviço, dia, hora e nome antes de agendar. Agendamento entra como **solicitado** (a

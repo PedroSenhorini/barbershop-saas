@@ -70,7 +70,7 @@ describe("agentModel", () => {
   it("com GROQ_API_KEY usa a Groq, mesmo com AI_MODEL definido", () => {
     vi.stubEnv("GROQ_API_KEY", "teste");
     vi.stubEnv("AI_MODEL", "anthropic/qualquer");
-    expect(agentModel()).toMatchObject({ modelId: "openai/gpt-oss-120b" });
+    expect(agentModel()).toMatchObject({ modelId: "qwen/qwen3.8-27b" });
   });
 
   it("sem ela, usa o AI_MODEL; sem nenhum, null", () => {

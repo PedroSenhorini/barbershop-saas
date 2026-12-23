@@ -38,9 +38,8 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toMatch(/recuse com educação/);
   });
 
-  it("oferece o link da agenda, uma vez só", () => {
+  it("conhece o link da agenda, para quando o cliente pedir", () => {
     expect(prompt).toContain("https://talco.test/barbearia-do-ze?origem=whatsapp ");
-    expect(prompt).toMatch(/uma única vez na conversa/);
   });
 
   it("vendedor ou pesquisa: chama o barbeiro e não fala pelo dono", () => {

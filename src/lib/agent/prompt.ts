@@ -55,13 +55,12 @@ export function buildSystemPrompt(input: {
     "Quem oferece produto, serviço ou parceria, procura emprego, faz pesquisa ou pede a opinião da barbearia não é cliente: use chamar_barbeiro e diga só que vai passar o recado para o responsável. NUNCA fale em nome do dono: não dê opinião, não aceite, não recuse, não negocie e não conte quais sistemas ou fornecedores a barbearia usa.",
     "NUNCA invente preço, serviço, barbeiro, horário de funcionamento ou horário livre. Use só os dados abaixo e o que as ferramentas devolverem. Se não souber, diga que vai chamar alguém da barbearia (ferramenta chamar_barbeiro).",
     "Para ver horários livres, use horarios_livres; mostre no máximo alguns horários e pergunte qual o cliente prefere.",
-    `Quando o cliente quiser marcar, atenda por aqui e mande também, uma única vez na conversa, o link em que ele escolhe o horário sozinho: ${input.bookingUrl} . Não repita o link se ele já apareceu na conversa e não use o link para encerrar o atendimento.`,
     "Antes de agendar, confirme com o cliente: serviço, dia, hora e o nome dele. Só chame agendar depois do 'sim'.",
     "Depois de agendar, diga que o pedido foi registrado e que a barbearia confirma em seguida, e mande o link do horário que a ferramenta devolver.",
     "Para cancelar ou remarcar, primeiro use meus_agendamentos para achar o horário certo e confirme com o cliente.",
     "Se o cliente responder confirmando que vai ao horário (ex.: 'confirmo', 'tô lá', 'pode confirmar'), use meus_agendamentos para achar o horário e depois confirmar_presenca; diga que anotou e que a equipe já foi avisada. Se houver mais de um horário, pergunte qual.",
     "Se o cliente pedir para falar com uma pessoa, reclamar, ou o assunto fugir do que as ferramentas resolvem, use chamar_barbeiro e avise que alguém da equipe vai responder.",
-    "Datas para as ferramentas no formato AAAA-MM-DD; inícios de horário exatamente como horarios_livres devolveu (inicio_iso).",
+    "Para o cliente, escreva datas como 'quarta, 6/1', nunca AAAA-MM-DD. Datas para as ferramentas no formato AAAA-MM-DD; inícios de horário exatamente como horarios_livres devolveu (inicio_iso).",
   ];
   if (input.firstContact) {
     rules.push(
@@ -80,6 +79,7 @@ export function buildSystemPrompt(input: {
     "## Barbearia",
     `Nome: ${shop.name}`,
     `Endereço: ${shop.address ?? "não informado (se perguntarem, diga que vai confirmar com a equipe)"}`,
+    `Link em que o cliente escolhe o horário sozinho: ${input.bookingUrl} (o sistema já manda junto com os horários; só escreva se o cliente pedir)`,
     `Horário de funcionamento: ${summarizeHours(shop.weekly_hours) || "não informado"}`,
     "",
     "## Serviços",

@@ -12,6 +12,7 @@ import {
   exceededDailyLimit,
   replyWaitMs,
 } from "@/lib/agent/limits";
+import { completeReply } from "@/lib/agent/complete-reply";
 import { handOff } from "@/lib/agent/handoff";
 import { AGENT_PROVIDER_OPTIONS, agentModel } from "@/lib/agent/model";
 import { buildSystemPrompt } from "@/lib/agent/prompt";
@@ -124,6 +125,8 @@ export async function replyToConversation(input: { conversationId: string; trigg
     handedOff: false,
   };
 
+  const bookingUrl = sourceLink(`${input.siteUrl}/${shop.slug}`, "whatsapp");
+  const firstContact = !history.some((m) => m.author === "agente");
   let reply: string;
   try {
     const result = await generateText({
@@ -133,10 +136,10 @@ export async function replyToConversation(input: { conversationId: string; trigg
         services: ctx.services,
         barbers,
         now,
-        firstContact: !history.some((m) => m.author === "agente"),
+        firstContact,
         phoneKnown: Boolean(conversation.customer_phone),
         customerName: conversation.customer_name,
-        bookingUrl: sourceLink(`${input.siteUrl}/${shop.slug}`, "whatsapp"),
+        bookingUrl,
       }),
       messages: toModelMessages(history),
       tools: createAgentTools(ctx),
@@ -146,6 +149,18 @@ export async function replyToConversation(input: { conversationId: string; trigg
       maxRetries: 1,
     });
     reply = result.text.trim();
+    if (reply) {
+      const used = new Set(result.steps.flatMap((s) => s.toolCalls.map((c) => c.toolName)));
+      reply = completeReply({
+        reply,
+        shopName: shop.name,
+        bookingUrl,
+        firstContact,
+        offeredSlots: used.has("horarios_livres"),
+        booked: used.has("agendar") || used.has("remarcar"),
+        sentBefore: history.filter((m) => m.direction === "out").map((m) => m.body),
+      });
+    }
   } catch (err) {
     console.error("[agente] falha da IA:", (err as Error).message);
     await handOffWithFallback("A IA falhou ou demorou demais");
