@@ -25,6 +25,22 @@ const STEPS = [
   },
 ];
 
+/** Resposta a quem teme que o link encha a agenda e tire a vaga do cliente fixo. */
+const CONTROL = [
+  {
+    title: "O cliente fixo tem a vaga guardada",
+    description: "Reserve o dia e a hora de quem vem sempre. Essa vaga não aparece no link.",
+  },
+  {
+    title: "Pedido do link espera a sua resposta",
+    description: "Quem marca pelo link fica aguardando. Você confirma ou recusa.",
+  },
+  {
+    title: "Você fecha o horário que quiser",
+    description: "Bloqueie uma hora, uma tarde ou o dia todo, e o link deixa de oferecer.",
+  },
+];
+
 /** Telas reais do app (public/landing), na ordem em que a história acontece. */
 const SHOWCASE: ShowcaseItem[] = [
   {
@@ -231,6 +247,23 @@ export default function LandingPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="border-t">
+        <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <p className={EYEBROW}>Quem decide é você</p>
+            <h2 className={H2}>Mandar o link não tira a agenda da sua mão</h2>
+          </div>
+          <ul>
+            {CONTROL.map((item) => (
+              <li key={item.title} className="border-t border-foreground/15 py-6 last:pb-0">
+                <p className="text-lg font-medium">{item.title}</p>
+                <p className="mt-2 leading-relaxed text-muted-foreground">{item.description}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
