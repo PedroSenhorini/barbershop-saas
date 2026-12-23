@@ -7,7 +7,7 @@
 -- As contas de barbeiro ficam sem senha utilizável (ninguém consegue entrar).
 -- Para remover depois:
 --   delete from public.barbershops where slug in ('barbearia-padrao','barbearia-dias','chivas-barbearia');
---   delete from auth.users where email like '%@demo-lead.invalid';
+--   delete from auth.users where email like '%.demo-lead.invalid';
 -- ============================================================================
 
 -- Barbearias -----------------------------------------------------------------
@@ -80,7 +80,7 @@ update auth.users set
   phone_change = coalesce(phone_change, ''),
   phone_change_token = coalesce(phone_change_token, ''),
   reauthentication_token = coalesce(reauthentication_token, '')
-where email like '%@demo-lead.invalid';
+where email like '%.demo-lead.invalid';
 
 insert into public.users (id, barbershop_id, full_name, role, active, takes_appointments)
 values

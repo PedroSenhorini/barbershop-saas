@@ -10,7 +10,7 @@
 -- utilizável (ninguém consegue entrar). Rode UMA vez.
 -- Para remover depois:
 --   delete from public.barbershops where slug in ('retro230-barbearia','cadeira-de-barbeiro','jw-hair-barbearia','barbearia-hebreus','the-barber-pinheiral','club-hair-barbearia');
---   delete from auth.users where email like '%@demo-lead.invalid';
+--   delete from auth.users where email like '%.demo-lead.invalid';
 -- ============================================================================
 
 -- Barbearias -----------------------------------------------------------------
@@ -109,7 +109,7 @@ update auth.users set
   phone_change = coalesce(phone_change, ''),
   phone_change_token = coalesce(phone_change_token, ''),
   reauthentication_token = coalesce(reauthentication_token, '')
-where email like '%@demo-lead.invalid';
+where email like '%.demo-lead.invalid';
 
 insert into public.users (id, barbershop_id, full_name, role, active, takes_appointments)
 values

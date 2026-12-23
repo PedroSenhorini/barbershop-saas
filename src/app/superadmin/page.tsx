@@ -45,7 +45,7 @@ async function authEmails(admin: ReturnType<typeof createAdminClient>) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) {
       // O e-mail é só um extra: se o Auth falhar, a página abre sem eles em vez de cair.
-      console.error("[superadmin] falha ao ler os e-mails no Auth:", error.message);
+      console.error(`[superadmin] falha ao ler os e-mails no Auth (${error.status}):`, error.message);
       break;
     }
     for (const u of data.users) if (u.email) map.set(u.id, u.email);
