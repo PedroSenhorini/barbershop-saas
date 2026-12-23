@@ -1,6 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
-  ConversationMode,
   MessageAuthor,
   WhatsAppConnection,
   WhatsAppConversation,
@@ -103,11 +102,19 @@ export async function getConversation(id: string) {
   return (data as WhatsAppConversation | null) ?? null;
 }
 
-export async function setConversationMode(id: string, mode: ConversationMode, reason: string | null) {
-  await db()
+/**
+ * Passa a conversa do agente para a equipe. Devolve true só quando ela mudou
+ * agora: se já estava com a equipe, nada muda (e o aviso não se repete).
+ */
+export async function markHandedOff(id: string, reason: string): Promise<boolean> {
+  const { data, error } = await db()
     .from("whatsapp_conversations")
-    .update({ mode, handoff_reason: mode === "humano" ? reason : null })
-    .eq("id", id);
+    .update({ mode: "humano", handoff_reason: reason })
+    .eq("id", id)
+    .eq("mode", "agente")
+    .select("id");
+  if (error) console.error("[agente] falha ao passar a conversa para a equipe:", error.message);
+  return Boolean(data?.length);
 }
 
 export async function updateConversation(id: string, patch: Partial<WhatsAppConversation>) {

@@ -1,10 +1,10 @@
 import { connectedPhone } from "@/lib/evolution";
+import { handOff } from "@/lib/agent/handoff";
 import { decideInbound } from "@/lib/agent/limits";
 import { MEDIA_REPLY, replyToConversation, sendAndRecord } from "@/lib/agent/run";
 import {
   getConnectionByInstance,
   insertMessage,
-  setConversationMode,
   updateConnection,
   updateConversation,
   upsertConversation,
@@ -79,7 +79,7 @@ export async function processWebhookEvent(event: WebhookEvent, siteUrl: string) 
   if (decision === "aviso_midia") {
     await updateConversation(conversation.id, { media_notice_sent: true });
     await sendAndRecord(connection.instance_name, conversation, MEDIA_REPLY, "agente");
-    await setConversationMode(conversation.id, "humano", "Cliente mandou áudio, imagem ou arquivo");
+    await handOff(conversation, "Cliente mandou áudio, imagem ou arquivo");
     return;
   }
   if (decision === "responder" && !saved.duplicate) {

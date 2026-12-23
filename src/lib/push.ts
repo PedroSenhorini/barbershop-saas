@@ -62,6 +62,25 @@ export function buildWhatsAppDownPush(): { title: string; body: string; url: str
   };
 }
 
+/** Troca número comprido por "…": a tela de bloqueio não mostra telefone nem documento. */
+function hideNumbers(text: string): string {
+  return text.replace(/\+?\d[\d\s().-]{6,}\d/g, "…");
+}
+
+/** O agente passou uma conversa do WhatsApp para a equipe. O toque abre a conversa. */
+export function buildHandoffPush(input: { conversationId: string; customerName: string | null; reason: string }): {
+  title: string;
+  body: string;
+  url: string;
+} {
+  const name = input.customerName?.trim().slice(0, 40) || "Cliente";
+  return {
+    title: "Um cliente precisa de você",
+    body: hideNumbers(`${name} · ${input.reason.trim().slice(0, 100)}`),
+    url: `/admin/conversas/${input.conversationId}`,
+  };
+}
+
 /** Aviso ao dono de que o teto de "recebemos seu pedido" estourou (ver NOTICE_LIMITS). */
 export function buildNoticesPausedPush(): { title: string; body: string; url: string } {
   return {

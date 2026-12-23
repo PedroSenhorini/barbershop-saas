@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { sendNotification, setVapidDetails } from "web-push";
-import { buildBookingPush, buildNoticesPausedPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whenLabel } from "@/lib/push";
+import { buildBookingPush, buildHandoffPush, buildNoticesPausedPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whenLabel } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -157,6 +157,16 @@ function notifyOwners(barbershopId: string, payload: object): void {
 /** O WhatsApp da barbearia caiu: avisa o dono no celular (roda depois da resposta). */
 export function notifyWhatsAppDown(barbershopId: string): void {
   notifyOwners(barbershopId, buildWhatsAppDownPush());
+}
+
+/** O agente passou uma conversa para a equipe: avisa o dono no celular. */
+export function notifyHandoff(args: {
+  barbershopId: string;
+  conversationId: string;
+  customerName: string | null;
+  reason: string;
+}): void {
+  notifyOwners(args.barbershopId, buildHandoffPush(args));
 }
 
 /** O teto do aviso de pedido recebido estourou: avisa o dono no celular. */

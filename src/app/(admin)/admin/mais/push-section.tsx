@@ -129,7 +129,7 @@ export function PushSection({ publicKey }: { publicKey: string }) {
       <div>
         <h2 className="font-semibold">Avisos no celular</h2>
         <p className="text-xs text-muted-foreground">
-          Receba um aviso quando entrar um pedido novo pelo seu link, mesmo com o app fechado.
+          Receba um aviso quando entrar um pedido novo pelo seu link, mesmo com o app fechado. O dono também é avisado quando o robô do WhatsApp passa uma conversa para a equipe.
         </p>
       </div>
       <div className="space-y-3 rounded-xl border bg-card p-3">

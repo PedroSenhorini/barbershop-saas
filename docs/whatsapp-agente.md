@@ -202,6 +202,9 @@ do app (15 s); `logout` devolve 400 se nunca conectou e 500 durante a reconexão
 - Cancelar/remarcar só agendamentos do telefone da conversa (tolerando o 9 do celular).
 - Contato `@lid` (WhatsApp esconde o número): responde para o mesmo JID; para agendar, usa o número
   alternativo quando a Evolution manda, senão pede o WhatsApp com DDD.
+- Sempre que passa a conversa para a equipe (pedido do cliente, áudio, limite do dia, falha da IA), o
+  dono recebe um aviso no celular que abre a conversa. Um aviso por passagem; se ela já estava com a
+  equipe, não repete.
 - Mensagens em sequência viram uma resposta só; no máximo 1 resposta a cada 3 s e 30 por conversa
   por dia (depois disso, passa para a equipe).
 - Falha ou demora da IA (25 s): manda "Já vou te responder, um instante 🙂" e passa para a equipe.

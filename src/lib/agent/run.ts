@@ -12,6 +12,7 @@ import {
   exceededDailyLimit,
   replyWaitMs,
 } from "@/lib/agent/limits";
+import { handOff } from "@/lib/agent/handoff";
 import { buildSystemPrompt } from "@/lib/agent/prompt";
 import {
   countAgentRepliesSince,
@@ -21,7 +22,6 @@ import {
   lastAgentReplyAt,
   latestInboundId,
   recentMessages,
-  setConversationMode,
 } from "@/lib/agent/store";
 import { createAgentTools, type AgentContext } from "@/lib/agent/tools";
 
@@ -87,14 +87,14 @@ export async function replyToConversation(input: { conversationId: string; trigg
   const now = new Date();
   const dayStart = zonedDateTime(dateIsoInZone(now, shop.timezone), "00:00", shop.timezone);
   if (exceededDailyLimit(await countAgentRepliesSince(conversation.id, dayStart))) {
-    await setConversationMode(conversation.id, "humano", "Limite diário de respostas do agente");
+    await handOff(conversation, "Limite diário de respostas do agente");
     return;
   }
 
   const model = process.env.AI_MODEL;
   const handOffWithFallback = async (reason: string) => {
     await sendAndRecord(connection.instance_name, conversation, FALLBACK_REPLY, "agente");
-    await setConversationMode(conversation.id, "humano", reason);
+    await handOff(conversation, reason);
   };
   if (!model) {
     console.error("[agente] AI_MODEL não configurado");

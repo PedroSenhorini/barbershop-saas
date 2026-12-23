@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBookingPush, buildNoticesPausedPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whatsAppNeedsAttention, whenLabel } from "./push";
+import { buildBookingPush, buildHandoffPush, buildNoticesPausedPush, buildPresencePush, buildWhatsAppDownPush, pickRecipients, whatsAppNeedsAttention, whenLabel } from "./push";
 
 const TZ = "America/Sao_Paulo";
 // 21/12/2026 10:00 em Brasília.
@@ -71,6 +71,28 @@ describe("buildPresencePush", () => {
     expect(push.title).toBe("Cliente confirmou presença");
     expect(push.body).toBe("João · Corte · amanhã às 15:00");
     expect(push.url).toBe("/admin");
+  });
+});
+
+describe("aviso de conversa que precisa da equipe", () => {
+  const base = { conversationId: "c1", customerName: "João", reason: "Cliente pediu para falar com uma pessoa" };
+
+  it("diz quem e por quê, e abre a conversa", () => {
+    const push = buildHandoffPush(base);
+    expect(push.title).toBe("Um cliente precisa de você");
+    expect(push.body).toBe("João · Cliente pediu para falar com uma pessoa");
+    expect(push.url).toBe("/admin/conversas/c1");
+  });
+
+  it("sem nome, não deixa buraco no texto", () => {
+    expect(buildHandoffPush({ ...base, customerName: null }).body).toMatch(/^Cliente · /);
+    expect(buildHandoffPush({ ...base, customerName: "  " }).body).toMatch(/^Cliente · /);
+  });
+
+  it("esconde telefone no nome e no motivo, mas mantém hora e preço", () => {
+    const push = buildHandoffPush({ ...base, customerName: "+55 43 99999-0000", reason: "Ligar no (43) 99999-0000 às 15:30, R$ 40" });
+    expect(push.body).not.toMatch(/9999/);
+    expect(push.body).toContain("às 15:30, R$ 40");
   });
 });
 

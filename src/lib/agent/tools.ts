@@ -5,9 +5,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyPresenceConfirmed } from "@/lib/push-send";
 import type { AppointmentStatus, Barbershop, WhatsAppConversation } from "@/lib/supabase/types";
 import { dateIsoInZone, formatDayLong, formatTime } from "@/lib/time";
+import { handOff } from "@/lib/agent/handoff";
 import { normalizePhoneWithDdi, phoneVariants, samePhone, toLocalPhone } from "@/lib/agent/phone";
 import { checkCustomerChange, validateSlotDate, validateStart } from "@/lib/agent/rules";
-import { setConversationMode, updateConversation } from "@/lib/agent/store";
+import { updateConversation } from "@/lib/agent/store";
 import type { PromptBarber, PromptService } from "@/lib/agent/prompt";
 
 /**
@@ -21,7 +22,7 @@ export type AgentContext = {
   shop: Pick<Barbershop, "id" | "name" | "timezone" | "weekly_hours" | "active">;
   services: PromptService[];
   barbers: PromptBarber[];
-  conversation: Pick<WhatsAppConversation, "id" | "customer_phone" | "customer_name">;
+  conversation: Pick<WhatsAppConversation, "id" | "barbershop_id" | "customer_phone" | "customer_name">;
   siteUrl: string;
   now: Date;
   /** Marcado quando chamar_barbeiro roda: o agente para de responder. */
@@ -253,7 +254,7 @@ export function createAgentTools(ctx: AgentContext) {
         const { error } = await updateConversation(ctx.conversation.id, { customer_phone: phone });
         if (error?.code === "23505") {
           // O mesmo número já tem outra conversa: deixa a equipe juntar.
-          await setConversationMode(ctx.conversation.id, "humano", "Número informado já tem outra conversa");
+          await handOff(ctx.conversation, "Número informado já tem outra conversa");
           ctx.handedOff = true;
           return { erro: "Esse número já está em outra conversa. Avise que alguém da equipe vai continuar." };
         }
@@ -307,7 +308,7 @@ export function createAgentTools(ctx: AgentContext) {
         "Passa a conversa para a equipe (o agente para de responder). Use quando o cliente pedir uma pessoa, reclamar ou o pedido fugir das ferramentas.",
       inputSchema: z.object({ motivo: z.string().trim().min(3).max(200) }),
       execute: async ({ motivo }) => {
-        await setConversationMode(ctx.conversation.id, "humano", motivo);
+        await handOff(ctx.conversation, motivo);
         ctx.handedOff = true;
         return { ok: true, mensagem_sugerida: "Avise que alguém da equipe vai responder em breve." };
       },
