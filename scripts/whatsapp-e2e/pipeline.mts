@@ -12,6 +12,8 @@ import { parseWebhook } from "../../src/lib/agent/webhook-payload";
 process.env.EVOLUTION_API_URL = `http://localhost:${cfg.fakePort}`;
 process.env.EVOLUTION_API_KEY = "chave-falsa";
 process.env.AI_MODEL = "roteiro/modelo";
+// Com a chave da Groq o agente chamaria a IA de verdade em vez do roteiro.
+delete process.env.GROQ_API_KEY;
 
 const t = checker();
 const MARK = PHONE_PREFIX.pipeline;

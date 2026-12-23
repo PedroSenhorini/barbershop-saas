@@ -13,6 +13,7 @@ import {
   replyWaitMs,
 } from "@/lib/agent/limits";
 import { handOff } from "@/lib/agent/handoff";
+import { AGENT_PROVIDER_OPTIONS, agentModel } from "@/lib/agent/model";
 import { buildSystemPrompt } from "@/lib/agent/prompt";
 import {
   countAgentRepliesSince,
@@ -91,14 +92,14 @@ export async function replyToConversation(input: { conversationId: string; trigg
     return;
   }
 
-  const model = process.env.AI_MODEL;
+  const model = agentModel();
   const handOffWithFallback = async (reason: string) => {
     await sendAndRecord(connection.instance_name, conversation, FALLBACK_REPLY, "agente");
     await handOff(conversation, reason);
   };
   if (!model) {
-    console.error("[agente] AI_MODEL não configurado");
-    await handOffWithFallback("IA não configurada (AI_MODEL)");
+    console.error("[agente] nenhuma IA configurada (GROQ_API_KEY ou AI_MODEL)");
+    await handOffWithFallback("IA não configurada");
     return;
   }
 
@@ -140,6 +141,7 @@ export async function replyToConversation(input: { conversationId: string; trigg
       messages: toModelMessages(history),
       tools: createAgentTools(ctx),
       stopWhen: isStepCount(MAX_TOOL_STEPS),
+      providerOptions: AGENT_PROVIDER_OPTIONS,
       timeout: { totalMs: AI_TIMEOUT_MS },
       maxRetries: 1,
     });

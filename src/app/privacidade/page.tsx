@@ -39,7 +39,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
     title: "Com quem os dados passam",
     items: [
       "Supabase (banco de dados, imagens e login) e Vercel (hospedagem do site).",
-      "Quando o assistente de WhatsApp está ligado: o servidor de mensagens (Evolution API) e o provedor de inteligência artificial, acessado pelo AI Gateway da Vercel, que recebe o texto da conversa para escrever a resposta.",
+      "Quando o assistente de WhatsApp está ligado: o servidor de mensagens (Evolution API) e o provedor de inteligência artificial (Groq ou, pelo AI Gateway da Vercel, outro provedor), que recebe o texto da conversa para escrever a resposta.",
       "Cloudflare Turnstile, quando ativado, para barrar robôs.",
       "Pixel da Meta, somente nas páginas de barbearias que o configurarem.",
       "WhatsApp, quando alguém toca em um botão que abre a conversa.",

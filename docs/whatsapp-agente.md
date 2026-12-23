@@ -69,10 +69,17 @@ Em Project Settings → Environment Variables (Production):
 | `EVOLUTION_API_URL` | o domínio público da Evolution, sem barra no fim |
 | `EVOLUTION_API_KEY` | o mesmo valor de `AUTHENTICATION_API_KEY` |
 | `EVOLUTION_WEBHOOK_SECRET` | um segredo aleatório; o app o coloca no header `x-webhook-secret` de cada instância |
+| `GROQ_API_KEY` | chave grátis da Groq (console.groq.com, sem cartão). Se existir, o agente usa a Groq e ignora o `AI_MODEL` |
 | `AI_GATEWAY_API_KEY` | chave do AI Gateway (Vercel → AI Gateway → API Keys). Na Vercel, sem a chave, o SDK tenta o token OIDC do projeto |
 | `AI_MODEL` | modelo no formato `provedor/modelo` do AI Gateway (ex.: `anthropic/claude-sonnet-5.5`). Escolha um modelo com tool calling |
 | `CRON_SECRET` | segredo aleatório; a Vercel manda `Authorization: Bearer <CRON_SECRET>` no cron |
 | `NEXT_PUBLIC_SITE_URL` | recomendado: o domínio do app, usado no webhook e nos links `/h/<token>` |
+
+**IA grátis (Groq).** Usa `openai/gpt-oss-120b` e, se ele recusar, `openai/gpt-oss-20b`
+(`src/lib/agent/model.ts`). Limite grátis por modelo, conferido em 23/12/2026: 10 pedidos por minuto,
+100 por dia, 8 mil tokens por minuto, somando **todas** as barbearias. Cada resposta gasta de 1 a 5
+pedidos. Acabou a cota: o cliente recebe "Já vou te responder" e o dono é avisado. Serve para testar e
+demonstrar; com clientes pagando, apague a variável e volte ao AI Gateway.
 
 Gere segredos com, por exemplo, `openssl rand -hex 32`.
 
