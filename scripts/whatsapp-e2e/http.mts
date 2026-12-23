@@ -92,6 +92,8 @@ try {
   t.check(!!open, "connection.update 'open' → status 'conectado' e número guardado", open?.phone);
   await post({ event: "connection.update", instance: SHOP, data: { instance: SHOP, state: "close", statusReason: 401 } });
   t.check(!!(await waitFor(async () => (await conn()).status === "desconectado", 8000, 400)), "connection.update 'close' → status 'desconectado'");
+  // Sem connected_at = saiu de propósito. Numa queda, a mensagem chegando religaria a conexão.
+  await patchConn({ connected_at: null });
   const before = sentLines().length;
   await post(upsert(jid(3), "alguém aí?", "D1"));
   await sleep(2500);

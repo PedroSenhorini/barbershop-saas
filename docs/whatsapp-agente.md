@@ -144,6 +144,26 @@ Se nada acontecer:
 - `instância desconhecida`: a instância na Evolution não tem o nome igual ao id da barbearia.
 - Logs da Evolution: erros de envio ou de sessão.
 
+## Quando o servidor cai
+
+Morta, a Evolution não manda evento de queda, então o app confere sozinho
+(`src/lib/agent/connection-health.ts`): quando um envio falha, no toque em Confirmar/Recusar, ao abrir o
+painel e no cron de lembretes.
+
+- **Caiu:** marca `desconectado` mantendo `connected_at`, avisa o dono no celular (com o nome do cliente que
+  ficou sem mensagem) e o painel volta para o botão que abre o WhatsApp com o texto pronto.
+- **Voltou:** religa sozinho no próximo aviso, mensagem recebida, abertura do painel ou cron. Quem desconectou
+  de propósito (`connected_at` vazio) não é religado.
+- **Mensagem com mais de 10 minutos** (presa durante a queda): fica em Conversas, sem resposta do agente.
+- **404 tem dois sentidos:** "instance does not exist" = servidor novo ou vazio (ler o QR resolve);
+  "Application not found" = serviço parado na Railway.
+
+**Trocar de servidor:** suba outra Evolution (seção 1), troque `EVOLUTION_API_URL` e `EVOLUTION_API_KEY` na
+Vercel, refaça o deploy e peça a cada barbearia para ler o QR em Ajustes. O app recria a conexão.
+
+`npm run test:queda` (Docker aberto, portas 8080 a 8082 livres, ~1 min) derruba e religa uma Evolution de
+verdade com um banco de mentira na memória. Não toca o Supabase.
+
 ## Repetir a validação: `npm run test:whatsapp`
 
 Comando que refaz a validação abaixo sempre que o agente ou a versão da Evolution mudar. Ele:

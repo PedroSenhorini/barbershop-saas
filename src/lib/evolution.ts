@@ -59,6 +59,14 @@ async function call<T>(
   }
 }
 
+/**
+ * O servidor respondeu, mas não conhece esta barbearia (servidor novo ou vazio).
+ * Confere o texto porque a Railway também devolve 404 quando o serviço está parado.
+ */
+export function instanceMissing(res: EvolutionResult<unknown>) {
+  return !res.ok && res.status === 404 && res.error.includes("instance does not exist");
+}
+
 /** Endereço público do webhook (precisa ser acessível pela Evolution). */
 export function webhookUrl(siteUrl: string) {
   return `${siteUrl.replace(/\/$/, "")}/api/whatsapp/webhook`;
@@ -119,10 +127,12 @@ export async function connect(instance: string): Promise<EvolutionResult<{ qrBas
 
 export type ConnectionState = "open" | "connecting" | "close";
 
-export async function connectionState(instance: string): Promise<EvolutionResult<ConnectionState>> {
+export async function connectionState(instance: string, timeoutMs?: number): Promise<EvolutionResult<ConnectionState>> {
   const res = await call<{ instance?: { state?: string }; state?: string }>(
     "GET",
     `/instance/connectionState/${encodeURIComponent(instance)}`,
+    undefined,
+    timeoutMs,
   );
   if (!res.ok) return res;
   const state = res.data?.instance?.state ?? res.data?.state;

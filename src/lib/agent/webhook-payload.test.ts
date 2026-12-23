@@ -20,9 +20,18 @@ describe("parseWebhook", () => {
         pushName: "João",
         kind: "text",
         text: "Oi!",
+        sentAt: null,
       },
     });
   });
+
+  it.each([[1798038000], ["1798038000"], [{ low: 1798038000, high: 0, unsigned: true }]])(
+    "horário da mensagem em qualquer formato (%o)",
+    (messageTimestamp) => {
+      const ev = parseWebhook(upsert({ remoteJid: "5511987654321@s.whatsapp.net", id: "T" }, { conversation: "oi" }, { messageTimestamp }));
+      expect(ev.type === "message" && ev.message.sentAt).toBe(1798038000000);
+    },
+  );
 
   it("texto estendido (resposta/link) também é texto", () => {
     const ev = parseWebhook(upsert({ remoteJid: "5511987654321@s.whatsapp.net", id: "X" }, { extendedTextMessage: { text: "quero cortar" } }));

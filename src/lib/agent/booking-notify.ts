@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { NOTICE_LIMITS } from "@/lib/agent/limits";
+import { refreshConnection, reportSendFailure } from "@/lib/agent/connection-health";
 import { getConnection, insertMessage, upsertConversation } from "@/lib/agent/store";
 import { sendText } from "@/lib/evolution";
 import { notifyNoticesPaused } from "@/lib/push-send";
@@ -51,8 +52,10 @@ async function send({ appointmentId, kind }: BookingNotice) {
       .maybeSingle();
     if (!appt) return;
 
-    const connection = await getConnection(appt.barbershop_id);
-    if (!connection || connection.status !== "conectado") return;
+    const saved = await getConnection(appt.barbershop_id);
+    if (!saved) return;
+    const { connection } = await refreshConnection(saved);
+    if (connection.status !== "conectado") return;
 
     const { data: shop } = await admin
       .from("barbershops")
@@ -101,6 +104,11 @@ async function send({ appointmentId, kind }: BookingNotice) {
     const sent = await sendText(connection.instance_name, conversation.remote_jid, text);
     if (!sent.ok) {
       console.error(`[aviso-agendamento] falha ao enviar ${appointmentId}:`, sent.error);
+      await reportSendFailure(appt.barbershop_id, connection.instance_name, {
+        customerName: appt.customer_name,
+        kind,
+        dateIso: dateIsoInZone(new Date(appt.scheduled_at), shop.timezone),
+      });
       return;
     }
     await insertMessage({ conversation, direction: "out", author: "agente", body: text, externalId: sent.data.externalId });

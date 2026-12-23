@@ -106,9 +106,26 @@ describe("aviso de teto atingido", () => {
 
 describe("aviso de WhatsApp desconectado", () => {
   it("leva o dono para Ajustes", () => {
-    const push = buildWhatsAppDownPush();
+    const push = buildWhatsAppDownPush("aparelho");
     expect(push.title).toBe("WhatsApp desconectado");
     expect(push.url).toBe("/admin/ajustes");
+  });
+
+  it("servidor fora: não manda ler QR, porque não resolveria", () => {
+    const push = buildWhatsAppDownPush("servidor");
+    expect(push.title).toBe("Envio automático parado");
+    expect(push.url).toBe("/admin");
+    expect(push.body).not.toMatch(/QR|reconect/i);
+  });
+
+  it("diz qual cliente ficou sem mensagem e abre o dia dele, sem mostrar telefone", () => {
+    const push = buildWhatsAppDownPush("servidor", {
+      customerName: "Ana 43 99999-0000",
+      kind: "confirmed",
+      dateIso: "2026-12-24",
+    });
+    expect(push.body).toBe("Ana … não recebeu a confirmação. Avise pelo seu WhatsApp.");
+    expect(push.url).toBe("/admin?dia=2026-12-24");
   });
 
   it("avisa na tela só de quem já conectou e hoje não está conectado", () => {

@@ -92,13 +92,23 @@ export function todayReminderWindow(now: number, timeZone: string) {
   };
 }
 
+/**
+ * Mensagem que ficou presa enquanto o servidor estava fora. Responder "agora" o
+ * que o cliente escreveu há horas confunde (o barbeiro já pode ter respondido
+ * pelo celular), então ela só fica guardada em Conversas.
+ */
+export const STALE_MESSAGE_MS = 10 * 60_000;
+export function isStaleMessage(sentAt: number | null, now: number) {
+  return sentAt !== null && now - sentAt > STALE_MESSAGE_MS;
+}
+
 export type InboundKind = "text" | "media";
 
 /**
  * O que fazer com uma mensagem recebida, já gravada (ou não, se repetida).
  * - duplicate: o mesmo external_id já tinha sido processado → nada.
  * - media: avisa uma vez que só entende texto e chama o barbeiro.
- * - agente desligado ou conversa com o barbeiro → só guarda.
+ * - agente desligado, conversa com o barbeiro ou mensagem velha → só guarda.
  */
 export type InboundDecision = "ignorar" | "aviso_midia" | "so_guardar" | "responder";
 
@@ -108,9 +118,10 @@ export function decideInbound(input: {
   agentEnabled: boolean;
   mode: "agente" | "humano";
   mediaNoticeSent: boolean;
+  stale: boolean;
 }): InboundDecision {
   if (input.duplicate) return "ignorar";
-  if (!input.agentEnabled || input.mode === "humano") return "so_guardar";
+  if (!input.agentEnabled || input.mode === "humano" || input.stale) return "so_guardar";
   if (input.kind === "media") return input.mediaNoticeSent ? "so_guardar" : "aviso_midia";
   return "responder";
 }

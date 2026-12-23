@@ -39,6 +39,18 @@ export async function updateConnection(barbershopId: string, patch: Partial<What
     .eq("barbershop_id", barbershopId);
 }
 
+/** Marca a queda. Devolve true só para quem marcou primeiro: assim o dono recebe um aviso, não vários. */
+export async function markConnectionDown(barbershopId: string): Promise<boolean> {
+  const { data } = await db()
+    .from("whatsapp_connections")
+    .update({ status: "desconectado", updated_at: new Date().toISOString() })
+    .eq("barbershop_id", barbershopId)
+    .eq("status", "conectado")
+    .select("barbershop_id")
+    .throwOnError();
+  return (data ?? []).length > 0;
+}
+
 /**
  * Acha a conversa do contato ou cria. Procura pelo JID e, se não achar, pelo
  * telefone (o mesmo cliente pode voltar como @lid). Responde sempre para o

@@ -1,11 +1,13 @@
 import { connectedPhone } from "@/lib/evolution";
+import { refreshConnection } from "@/lib/agent/connection-health";
 import { handOff } from "@/lib/agent/handoff";
-import { decideInbound } from "@/lib/agent/limits";
+import { decideInbound, isStaleMessage } from "@/lib/agent/limits";
 import { MEDIA_REPLY } from "@/lib/agent/complete-reply";
 import { replyToConversation, sendAndRecord } from "@/lib/agent/run";
 import {
   getConnectionByInstance,
   insertMessage,
+  markConnectionDown,
   updateConnection,
   updateConversation,
   upsertConversation,
@@ -19,11 +21,13 @@ import type { WebhookEvent } from "@/lib/agent/webhook-payload";
  */
 export async function processWebhookEvent(event: WebhookEvent, siteUrl: string) {
   if (event.type === "ignore" || !event.instance) return;
-  const connection = await getConnectionByInstance(event.instance);
-  if (!connection) {
+  const known = await getConnectionByInstance(event.instance);
+  if (!known) {
     console.warn(`[webhook] instância desconhecida: ${event.instance}`);
     return;
   }
+  // Mensagem chegando de uma conexão dada como caída: confere e religa.
+  const connection = event.type === "message" ? (await refreshConnection(known)).connection : known;
   const shopId = connection.barbershop_id;
 
   if (event.type === "connection") {
@@ -35,14 +39,15 @@ export async function processWebhookEvent(event: WebhookEvent, siteUrl: string) 
         connected_at: connection.status === "conectado" ? connection.connected_at : new Date().toISOString(),
       });
     } else if (event.state === "close") {
-      await updateConnection(shopId, { status: "desconectado" });
       // Só avisa na queda (estava conectado): "close" repetido não gera aviso repetido.
-      if (connection.status === "conectado") {
+      const justFell = await markConnectionDown(shopId);
+      if (!justFell) await updateConnection(shopId, { status: "desconectado" });
+      else {
         // Espera e relê: sair de propósito (Ajustes limpa connected_at) ou voltar
         // a conectar logo em seguida não é queda.
         await new Promise((r) => setTimeout(r, 5_000));
         const now = await getConnectionByInstance(event.instance);
-        if (now && now.connected_at && now.status !== "conectado") notifyWhatsAppDown(shopId);
+        if (now && now.connected_at && now.status !== "conectado") notifyWhatsAppDown(shopId, "aparelho");
       }
     }
     return;
@@ -75,6 +80,7 @@ export async function processWebhookEvent(event: WebhookEvent, siteUrl: string) 
     agentEnabled: connection.agent_enabled && connection.status === "conectado",
     mode: conversation.mode,
     mediaNoticeSent: conversation.media_notice_sent,
+    stale: isStaleMessage(msg.sentAt, Date.now()),
   });
 
   if (decision === "aviso_midia") {

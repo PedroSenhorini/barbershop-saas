@@ -29,6 +29,7 @@ import type {
 import { finishWithPackage, updateAppointmentStatus } from "./actions";
 import {
   AppointmentMenu,
+  manualNoticeLink,
   CustomerSignal,
   INACTIVE,
   NextStepButton,
@@ -155,13 +156,25 @@ export function Agenda({
       const result =
         options.packageId && status === "finalizado"
           ? await finishWithPackage(appointment.id, options.packageId)
-          : await updateAppointmentStatus(appointment.id, status, options.payment);
+          : await updateAppointmentStatus(appointment.id, status, options.payment, !barbershop.whatsappAuto);
       if ("error" in result) {
         toast.error(result.error);
         return;
       }
       router.refresh();
-      if (!options.silent) {
+      // O envio automático caiu: o horário está salvo, mas o cliente não sabe.
+      const link =
+        "customerNotNotified" in result && result.customerNotNotified
+          ? manualNoticeLink(appointment, barbershop, dateIso, status)
+          : null;
+      if (link) {
+        toast.warning(`${appointment.customer_name}: falta avisar o cliente`, {
+          description: "O envio automático parou. O horário está salvo.",
+          duration: Infinity,
+          closeButton: true,
+          action: { label: "Avisar no WhatsApp", onClick: () => window.open(link, "_blank") },
+        });
+      } else if (!options.silent) {
         toast.success(`${appointment.customer_name}: ${STATUS_LABEL[status].toLowerCase()}`, {
           action: {
             label: "Desfazer",

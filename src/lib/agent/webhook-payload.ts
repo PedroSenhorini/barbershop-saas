@@ -15,6 +15,8 @@ export type IncomingMessage = {
   pushName: string | null;
   kind: "text" | "media";
   text: string | null;
+  /** Quando o cliente mandou (ms), se a Evolution informar. */
+  sentAt: number | null;
 };
 
 export type WebhookEvent =
@@ -55,6 +57,12 @@ const SILENT_KEYS = [
   "senderKeyDistributionMessage",
   "messageContextInfo",
 ];
+
+/** Segundos em número, texto ou no formato { low, high } do protobuf. */
+function sentAtMs(v: unknown): number | null {
+  const seconds = Number(isObj(v) ? v.low : v);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
+}
 
 export function parseWebhook(body: unknown): WebhookEvent {
   if (!isObj(body)) return { type: "ignore", instance: null, reason: "corpo inválido" };
@@ -100,7 +108,7 @@ export function parseWebhook(body: unknown): WebhookEvent {
   const extended = isObj(content.extendedTextMessage) ? content.extendedTextMessage : {};
   const text = str(content.conversation) ?? str(extended.text);
   const pushName = str(msg.pushName);
-  const base = { externalId, remoteJid, phone, pushName };
+  const base = { externalId, remoteJid, phone, pushName, sentAt: sentAtMs(msg.messageTimestamp) };
 
   if (text && text.trim()) {
     return { type: "message", instance, message: { ...base, kind: "text", text: text.trim().slice(0, 4000) } };

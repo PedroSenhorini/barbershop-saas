@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffContext } from "@/lib/auth";
+import { canNotifyAutomatically } from "@/lib/agent/connection-health";
 import { notifyBookingWhatsApp } from "@/lib/agent/booking-notify";
 import { bookAppointment, computeAvailability, type Slot } from "@/lib/availability";
 import { onlyDigits } from "@/lib/format";
@@ -38,6 +39,8 @@ export async function updateAppointmentStatus(
   appointmentId: string,
   status: string,
   payment?: z.input<typeof paymentSchema>,
+  /** A tela cuida do aviso ao cliente (abre o WhatsApp ou o barbeiro escolheu não avisar). */
+  notifiedByHand = false,
 ) {
   const parsedStatus = statusSchema.safeParse(status);
   if (!parsedStatus.success) return { error: "Status inválido." };
@@ -79,10 +82,10 @@ export async function updateAppointmentStatus(
     }
   }
   // Quem estava só "solicitado" e foi confirmado ou recusado agora recebe o aviso no WhatsApp.
-  let wasRequested = false;
+  let shopToNotify: string | null = null;
   if (parsedStatus.data === "confirmado" || parsedStatus.data === "cancelado") {
-    const { data: before } = await supabase.from("appointments").select("status").eq("id", appointmentId).maybeSingle();
-    wasRequested = before?.status === "solicitado";
+    const { data: before } = await supabase.from("appointments").select("status, barbershop_id").eq("id", appointmentId).maybeSingle();
+    if (before?.status === "solicitado") shopToNotify = before.barbershop_id;
   }
   // RLS garante que só agendamentos da própria barbearia são alterados.
   const { data, error } = await supabase
@@ -100,14 +103,21 @@ export async function updateAppointmentStatus(
     };
   }
 
-  if (wasRequested) {
-    notifyBookingWhatsApp({ appointmentId, kind: parsedStatus.data === "confirmado" ? "confirmed" : "declined" });
+  // A tela já abriu o WhatsApp com a mensagem pronta: mandar também sozinho repetiria.
+  let customerNotNotified = false;
+  if (shopToNotify && !notifiedByHand) {
+    // Uma falha aqui não desfaz o que já foi salvo: o barbeiro só avisa à mão.
+    if (await canNotifyAutomatically(shopToNotify).catch(() => false)) {
+      notifyBookingWhatsApp({ appointmentId, kind: parsedStatus.data === "confirmado" ? "confirmed" : "declined" });
+    } else {
+      customerNotNotified = true;
+    }
   }
 
   revalidatePath("/admin");
   revalidatePath("/admin/financeiro");
   revalidatePath("/admin/pacotes");
-  return { success: true as const };
+  return { success: true as const, customerNotNotified };
 }
 
 /**

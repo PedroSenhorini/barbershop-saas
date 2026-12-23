@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { getBookableBarbers } from "@/lib/availability";
 import Link from "next/link";
+import { after } from "next/server";
+import { refreshConnection, watchConnection } from "@/lib/agent/connection-health";
 import { getConnection } from "@/lib/agent/store";
 import { whatsAppNeedsAttention } from "@/lib/push";
 import { getSiteUrl } from "@/lib/site-url";
@@ -26,7 +28,7 @@ export default async function AgendaPage({
   const today = todayIso(tz);
   const day = isValidDateIso(params.dia) ? params.dia : today;
 
-  const [{ data: appointments }, { count: totalEver }, { data: services }, barbers, siteUrl, whatsapp] =
+  const [{ data: appointments }, { count: totalEver }, { data: services }, barbers, siteUrl, whatsappCheck] =
     await Promise.all([
       supabase
         .from("appointments")
@@ -45,8 +47,10 @@ export default async function AgendaPage({
         .order("price").throwOnError(),
       getBookableBarbers(barbershop.id),
       getSiteUrl(),
-      getConnection(barbershop.id),
+      getConnection(barbershop.id).then((c) => (c ? refreshConnection(c) : null)),
     ]);
+  const whatsapp = whatsappCheck?.connection ?? null;
+  if (whatsapp) after(() => watchConnection(whatsapp));
 
   // Cliente com pacote utilizável: o botão "Finalizar" oferece pagar com ele.
   const packageOptions = await packageOptionsFor(supabase, appointments ?? [], today);
@@ -95,7 +99,17 @@ export default async function AgendaPage({
           href="/admin/ajustes"
           className="block rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
         >
-          <strong>O WhatsApp está desconectado.</strong> Os avisos aos clientes e o agente pararam. Toque aqui para reconectar.
+          {whatsappCheck?.problem === "servidor" ? (
+            <>
+              <strong>O envio automático parou.</strong> Sua agenda continua normal. Até voltar, confirme os pedidos
+              pelo botão, que abre o seu WhatsApp com a mensagem pronta.
+            </>
+          ) : (
+            <>
+              <strong>O WhatsApp está desconectado.</strong> Os avisos aos clientes e o agente pararam. Toque aqui para
+              reconectar.
+            </>
+          )}
         </Link>
       )}
 

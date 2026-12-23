@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { staffAction, UUID_RE } from "@/lib/action-utils";
 import { sendAndRecord } from "@/lib/agent/run";
+import { refreshConnection } from "@/lib/agent/connection-health";
 import { getConnection } from "@/lib/agent/store";
 import type { ConversationMode } from "@/lib/supabase/types";
 
@@ -48,7 +49,8 @@ export async function sendReply(conversationId: string, text: string) {
     .maybeSingle();
   if (!conversation) return { error: "Conversa não encontrada." };
 
-  const connection = await getConnection(ctx.barbershop.id);
+  const saved = await getConnection(ctx.barbershop.id);
+  const connection = saved && (await refreshConnection(saved)).connection;
   if (!connection || connection.status !== "conectado") {
     return { error: "O WhatsApp não está conectado. Veja em Ajustes." };
   }
@@ -58,7 +60,7 @@ export async function sendReply(conversationId: string, text: string) {
     await ctx.supabase.from("whatsapp_conversations").update({ mode: "humano" }).eq("id", conversation.id);
   }
   const sent = await sendAndRecord(connection.instance_name, conversation, body, "barbeiro");
-  if (!sent.ok) return { error: "Não foi possível enviar. Confira a conexão do WhatsApp." };
+  if (!sent.ok) return { error: "Não foi possível enviar. Responda pelo seu WhatsApp e confira a conexão em Ajustes." };
   done(conversationId);
   return { ok: true as const };
 }

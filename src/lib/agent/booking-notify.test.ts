@@ -8,6 +8,8 @@ const m = vi.hoisted(() => ({
   getConnection: vi.fn(),
   hitRateLimit: vi.fn(),
   notifyNoticesPaused: vi.fn(),
+  refreshConnection: vi.fn(),
+  reportSendFailure: vi.fn(),
 }));
 
 // Fora de uma requisição o `after` lança; aqui guardamos a promessa para esperar.
@@ -18,6 +20,10 @@ vi.mock("@/lib/agent/store", () => ({
   getConnection: m.getConnection,
   insertMessage: m.insertMessage,
   upsertConversation: m.upsertConversation,
+}));
+vi.mock("@/lib/agent/connection-health", () => ({
+  refreshConnection: m.refreshConnection,
+  reportSendFailure: m.reportSendFailure,
 }));
 vi.mock("@/lib/rate-limit", () => ({ hitRateLimit: m.hitRateLimit }));
 vi.mock("@/lib/push-send", () => ({ notifyNoticesPaused: m.notifyNoticesPaused }));
@@ -64,6 +70,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "warn").mockImplementation(() => {});
   m.getConnection.mockResolvedValue({ status: "conectado", instance_name: "shop1" });
+  m.refreshConnection.mockImplementation(async (connection: unknown) => ({ connection, problem: null }));
   m.upsertConversation.mockResolvedValue({ id: "c1", barbershop_id: "shop1", remote_jid: "5543999990000@s.whatsapp.net" });
   m.sendText.mockResolvedValue({ ok: true, data: { externalId: "x1" } });
   block();
@@ -133,5 +140,26 @@ describe("confirmação e recusa (toque do barbeiro)", () => {
     await notify(kind);
     expect(m.sendText).toHaveBeenCalledOnce();
     expect(m.hitRateLimit).not.toHaveBeenCalled();
+  });
+});
+
+describe("envio que falha", () => {
+  it("registra qual cliente ficou sem a mensagem", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.sendText.mockResolvedValue({ ok: false, error: "Evolution não respondeu a tempo." });
+    await notify("confirmed");
+    expect(m.insertMessage).not.toHaveBeenCalled();
+    expect(m.reportSendFailure).toHaveBeenCalledExactlyOnceWith("shop1", "shop1", {
+      customerName: "Ana Lima",
+      kind: "confirmed",
+      dateIso: "2026-12-23",
+    });
+  });
+
+  it("estava caída e voltou: envia normalmente", async () => {
+    m.getConnection.mockResolvedValue({ status: "desconectado", instance_name: "shop1" });
+    m.refreshConnection.mockResolvedValue({ connection: { status: "conectado", instance_name: "shop1" }, problem: null });
+    await notify("confirmed");
+    expect(m.sendText).toHaveBeenCalledOnce();
   });
 });

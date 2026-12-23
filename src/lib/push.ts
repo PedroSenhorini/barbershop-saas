@@ -53,18 +53,43 @@ export function buildPresencePush(input: BookingPushInput): { title: string; bod
   };
 }
 
-/** Aviso ao dono de que o WhatsApp da barbearia caiu (o agente e os avisos param). */
-export function buildWhatsAppDownPush(): { title: string; body: string; url: string } {
-  return {
-    title: "WhatsApp desconectado",
-    body: "Os avisos aos clientes e o agente pararam. Toque para reconectar.",
-    url: "/admin/ajustes",
-  };
-}
+/** "aparelho": ler o QR resolve. "servidor": fora do ar, o barbeiro só pode enviar à mão. */
+export type WhatsAppProblem = "aparelho" | "servidor";
+
+/** Cliente que ficou sem a mensagem automática. `dateIso` é o dia do horário na agenda. */
+export type LostNotice = { customerName: string; kind: "received" | "confirmed" | "declined"; dateIso: string };
+
+const LOST_LABEL = {
+  received: "o aviso de pedido recebido",
+  confirmed: "a confirmação",
+  declined: "a recusa",
+} as const;
 
 /** Troca número comprido por "…": a tela de bloqueio não mostra telefone nem documento. */
 function hideNumbers(text: string): string {
   return text.replace(/\+?\d[\d\s().-]{6,}\d/g, "…");
+}
+
+/**
+ * Aviso ao dono de que o envio automático parou. Com um cliente que ficou sem
+ * mensagem, diz quem é e abre a agenda no dia dele.
+ */
+export function buildWhatsAppDownPush(
+  problem: WhatsAppProblem,
+  lost?: LostNotice,
+): { title: string; body: string; url: string } {
+  const title = problem === "servidor" ? "Envio automático parado" : "WhatsApp desconectado";
+  if (lost) {
+    const name = lost.customerName.trim().slice(0, 40) || "Um cliente";
+    return {
+      title,
+      body: hideNumbers(`${name} não recebeu ${LOST_LABEL[lost.kind]}. Avise pelo seu WhatsApp.`),
+      url: `/admin?dia=${lost.dateIso}`,
+    };
+  }
+  return problem === "servidor"
+    ? { title, body: "Sua agenda continua normal. Até voltar, avise os clientes pelo seu WhatsApp.", url: "/admin" }
+    : { title, body: "Os avisos aos clientes e o agente pararam. Toque para reconectar.", url: "/admin/ajustes" };
 }
 
 /** O agente passou uma conversa do WhatsApp para a equipe. O toque abre a conversa. */

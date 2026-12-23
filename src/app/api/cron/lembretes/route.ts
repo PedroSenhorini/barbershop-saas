@@ -7,6 +7,7 @@ import {
   SAME_DAY_MIN_AGE_MS,
   todayReminderWindow,
 } from "@/lib/agent/limits";
+import { canNotifyAutomatically } from "@/lib/agent/connection-health";
 import { sendAndRecord } from "@/lib/agent/run";
 import { upsertConversation } from "@/lib/agent/store";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -55,7 +56,6 @@ export async function GET(request: NextRequest) {
   const { data: connections, error: connectionsError } = await admin
     .from("whatsapp_connections")
     .select("barbershop_id, instance_name")
-    .eq("status", "conectado")
     .eq("agent_enabled", true);
   const { data: shops, error: shopsError } = await admin
     .from("barbershops")
@@ -76,6 +76,12 @@ export async function GET(request: NextRequest) {
       if (!shop?.active) return { shop: conn.barbershop_id, sent: 0, skipped: "barbearia inativa" };
       if (!canSendRemindersAt(localHour(now, shop.timezone))) {
         return { shop: conn.barbershop_id, sent: 0, skipped: "fora do horário (21h–8h)" };
+      }
+
+      // Servidor fora: não tenta um por um. Ficam na fila de "Lembrar clientes".
+      // Também religa quem voltou sem o sistema perceber.
+      if (!(await canNotifyAutomatically(conn.barbershop_id))) {
+        return { shop: conn.barbershop_id, sent: 0, skipped: "WhatsApp desconectado" };
       }
 
       // Duas passadas, nesta ordem: o lembrete do dia (urgente) e o da véspera.

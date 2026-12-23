@@ -1,8 +1,10 @@
+import { after } from "next/server";
 import Link from "next/link";
 import { Scissors } from "lucide-react";
 import { PhotoPicker } from "@/components/photo-picker";
 import { requireOwnerPage } from "@/lib/auth";
 import { photoUrl } from "@/lib/photos";
+import { refreshConnection, watchConnection } from "@/lib/agent/connection-health";
 import { getConnection } from "@/lib/agent/store";
 import { evolutionConfigured } from "@/lib/evolution";
 import { getSiteUrl } from "@/lib/site-url";
@@ -12,7 +14,12 @@ import { WhatsAppSection } from "./whatsapp-section";
 
 export default async function SettingsPage() {
   const { barbershop } = await requireOwnerPage();
-  const [siteUrl, connection] = await Promise.all([getSiteUrl(), getConnection(barbershop.id)]);
+  const [siteUrl, whatsapp] = await Promise.all([
+    getSiteUrl(),
+    getConnection(barbershop.id).then((c) => (c ? refreshConnection(c) : null)),
+  ]);
+  const connection = whatsapp?.connection;
+  if (connection) after(() => watchConnection(connection));
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 p-4 md:p-6">
@@ -25,6 +32,7 @@ export default async function SettingsPage() {
       <ShareLinkSection bookingUrl={`${siteUrl}/${barbershop.slug}`} barbershopName={barbershop.name} />
       <WhatsAppSection
         configured={evolutionConfigured()}
+        serverDown={whatsapp?.problem === "servidor"}
         initial={{
           status: connection?.status ?? "desconectado",
           phone: connection?.phone ?? null,

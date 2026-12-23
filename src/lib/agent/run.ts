@@ -12,6 +12,7 @@ import {
   exceededDailyLimit,
   replyWaitMs,
 } from "@/lib/agent/limits";
+import { reportSendFailure } from "@/lib/agent/connection-health";
 import { completeReply, FALLBACK_REPLY, HANDOFF_REPLY, isFirstContact } from "@/lib/agent/complete-reply";
 import { handOff } from "@/lib/agent/handoff";
 import { AGENT_PROVIDER_OPTIONS, agentModel } from "@/lib/agent/model";
@@ -40,7 +41,10 @@ export async function sendAndRecord(
   author: "agente" | "barbeiro",
 ) {
   const sent = await sendText(instance, conversation.remote_jid, text);
-  if (!sent.ok) return sent;
+  if (!sent.ok) {
+    await reportSendFailure(conversation.barbershop_id, instance);
+    return sent;
+  }
   await insertMessage({ conversation, direction: "out", author, body: text, externalId: sent.data.externalId });
   return sent;
 }

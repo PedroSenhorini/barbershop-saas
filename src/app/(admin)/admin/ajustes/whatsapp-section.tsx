@@ -12,8 +12,8 @@ import {
   disconnectWhatsApp,
   pollWhatsApp,
   setAgentEnabled,
-  type WhatsAppState,
 } from "./whatsapp-actions";
+import type { WhatsAppState } from "@/lib/agent/connection-setup";
 
 const STATUS_LABEL: Record<WhatsAppStatus, string> = {
   desconectado: "Desconectado",
@@ -35,9 +35,12 @@ function localPhone(withDdi: string | null) {
  */
 export function WhatsAppSection({
   configured,
+  serverDown,
   initial,
 }: {
   configured: boolean;
+  /** O servidor de envio está fora do ar: conectar agora não adianta. */
+  serverDown: boolean;
   initial: { status: WhatsAppStatus; phone: string | null; agentEnabled: boolean };
 }) {
   const [status, setStatus] = useState(initial.status);
@@ -55,6 +58,8 @@ export function WhatsAppSection({
     setStatus(result.status);
     setPhone(result.phone);
     if (result.qr !== undefined) setQr(result.qr);
+    if (result.agentEnabled !== undefined) setAgentEnabledState(result.agentEnabled);
+    if (result.notice) toast.info(result.notice, { duration: 10_000 });
     if (result.status === "conectado") {
       setQr(null);
       toast.success("WhatsApp conectado!");
@@ -126,6 +131,13 @@ export function WhatsAppSection({
           </ul>
         </div>
       </div>
+
+      {serverDown && status !== "conectado" && (
+        <p className="rounded-lg border p-3 text-sm">
+          <b>O servidor do WhatsApp está fora do ar.</b> Sua agenda continua normal. Até voltar, avise os clientes
+          pelo seu WhatsApp. Quando voltar, a conexão religa sozinha.
+        </p>
+      )}
 
       {status === "conectado" ? (
         <div className="space-y-3">

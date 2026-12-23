@@ -76,6 +76,13 @@ export function customerLink(a: AppointmentWithRelations, shop: ShopInfo) {
   return `${shop.siteUrl}/h/${a.public_token}`;
 }
 
+/** WhatsApp com a confirmação ou a recusa já escrita. null se o cliente não deixou telefone. */
+export function manualNoticeLink(a: AppointmentWithRelations, shop: ShopInfo, dateIso: string, status: AppointmentStatus) {
+  if (!hasPhone(a)) return null;
+  const message = messageFor(a, shop, dateIso);
+  return whatsAppLink(a.customer_phone, status === "cancelado" ? declineMessage(message) : confirmationMessage(message));
+}
+
 function messageFor(a: AppointmentWithRelations, shop: ShopInfo, dateIso: string) {
   return {
     customerName: a.customer_name,

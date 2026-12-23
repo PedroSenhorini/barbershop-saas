@@ -4,6 +4,7 @@ import {
   canSendRemindersAt,
   decideInbound,
   exceededDailyLimit,
+  isStaleMessage,
   reminderWindow,
   replyWaitMs,
   SAME_DAY_MIN_LEAD_MS,
@@ -11,7 +12,7 @@ import {
   typingDelayMs,
 } from "@/lib/agent/limits";
 
-const base = { duplicate: false, kind: "text" as const, agentEnabled: true, mode: "agente" as const, mediaNoticeSent: false };
+const base = { duplicate: false, kind: "text" as const, agentEnabled: true, mode: "agente" as const, mediaNoticeSent: false, stale: false };
 
 describe("decideInbound", () => {
   it("mensagem repetida (mesmo external_id) é ignorada: nada de responder de novo", () => {
@@ -32,6 +33,19 @@ describe("decideInbound", () => {
   it("áudio/imagem: avisa uma vez só", () => {
     expect(decideInbound({ ...base, kind: "media" })).toBe("aviso_midia");
     expect(decideInbound({ ...base, kind: "media", mediaNoticeSent: true })).toBe("so_guardar");
+  });
+});
+
+describe("mensagem que ficou presa numa queda", () => {
+  const now = Date.UTC(2026, 11, 23, 15);
+  it("velha: só guarda, texto ou mídia", () => {
+    expect(decideInbound({ ...base, stale: true })).toBe("so_guardar");
+    expect(decideInbound({ ...base, stale: true, kind: "media" })).toBe("so_guardar");
+  });
+  it("passa de velha depois de 10 minutos; sem horário informado, vale como nova", () => {
+    expect(isStaleMessage(now - 9 * 60_000, now)).toBe(false);
+    expect(isStaleMessage(now - 11 * 60_000, now)).toBe(true);
+    expect(isStaleMessage(null, now)).toBe(false);
   });
 });
 
