@@ -194,6 +194,9 @@ do app (15 s); `logout` devolve 400 se nunca conectou e 500 durante a reconexão
 
 - Responde só sobre a barbearia, em português, curto; nunca inventa preço, serviço ou horário.
 - Na primeira resposta se apresenta como assistente automático e oferece falar com uma pessoa.
+- Quando o cliente quer marcar, atende por ali e manda uma vez o link da agenda (`?origem=whatsapp`).
+- Vendedor, parceria, emprego ou pesquisa: passa para a equipe e não opina, negocia nem conta que
+  sistemas a barbearia usa em nome do dono.
 - Confirma serviço, dia, hora e nome antes de agendar. Agendamento entra como **solicitado** (a
   equipe confirma, como no site) com origem `whatsapp`.
 - Cancelar/remarcar só agendamentos do telefone da conversa (tolerando o 9 do celular).

@@ -11,6 +11,7 @@ const input = {
   firstContact: true,
   phoneKnown: true,
   customerName: "João",
+  bookingUrl: "https://talco.test/barbearia-do-ze?origem=whatsapp",
 };
 
 describe("buildSystemPrompt", () => {
@@ -35,6 +36,17 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toMatch(/NUNCA invente/);
     expect(prompt).toMatch(/confirme com o cliente: serviço, dia, hora e o nome/);
     expect(prompt).toMatch(/recuse com educação/);
+  });
+
+  it("oferece o link da agenda, uma vez só", () => {
+    expect(prompt).toContain("https://talco.test/barbearia-do-ze?origem=whatsapp ");
+    expect(prompt).toMatch(/uma única vez na conversa/);
+  });
+
+  it("vendedor ou pesquisa: chama o barbeiro e não fala pelo dono", () => {
+    const regra = prompt.split("\n").find((l) => l.startsWith("Quem oferece produto"));
+    expect(regra).toMatch(/chamar_barbeiro/);
+    expect(regra).toMatch(/NUNCA fale em nome do dono/);
   });
 
   it("na primeira resposta, se apresenta como assistente automático", () => {

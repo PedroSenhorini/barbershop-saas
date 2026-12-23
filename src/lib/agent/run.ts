@@ -1,6 +1,7 @@
 import { generateText, isStepCount, type ModelMessage } from "ai";
 import { getBookableBarbers } from "@/lib/availability";
 import { sendText } from "@/lib/evolution";
+import { sourceLink } from "@/lib/promo-guide";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { WhatsAppConversation, WhatsAppMessage } from "@/lib/supabase/types";
 import { dateIsoInZone, zonedDateTime } from "@/lib/time";
@@ -78,7 +79,7 @@ export async function replyToConversation(input: { conversationId: string; trigg
   const admin = createAdminClient();
   const { data: shop } = await admin
     .from("barbershops")
-    .select("id, name, address, timezone, weekly_hours, active")
+    .select("id, name, slug, address, timezone, weekly_hours, active")
     .eq("id", conversation.barbershop_id)
     .maybeSingle().throwOnError();
   if (!shop) return;
@@ -134,6 +135,7 @@ export async function replyToConversation(input: { conversationId: string; trigg
         firstContact: !history.some((m) => m.author === "agente"),
         phoneKnown: Boolean(conversation.customer_phone),
         customerName: conversation.customer_name,
+        bookingUrl: sourceLink(`${input.siteUrl}/${shop.slug}`, "whatsapp"),
       }),
       messages: toModelMessages(history),
       tools: createAgentTools(ctx),
