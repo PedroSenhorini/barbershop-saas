@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useKeepFormValues } from "@/lib/use-keep-form-values";
 import { cn } from "@/lib/utils";
 
 /** `notice` substitui a mensagem de sucesso padrão (ex.: "8 criados, 2 pulados"). */
@@ -29,11 +30,7 @@ export function ActionForm({
   submitLabel?: string;
   successMessage?: string;
   resetOnSuccess?: boolean;
-  /**
-   * Para formulário com <select> ou opção marcada controlados por estado: o
-   * React limpa o formulário depois da ação e a tela volta à primeira opção,
-   * diferente do estado. O próximo "Salvar" mandaria a opção errada.
-   */
+  /** Para formulário com <select>, caixinha ou opção marcada controlados por estado. */
   keepValues?: boolean;
   className?: string;
   submitClassName?: string;
@@ -49,13 +46,7 @@ export function ActionForm({
     if (resetOnSuccess) ref.current?.reset();
   }, [state.ok, state.notice, successMessage, resetOnSuccess]);
 
-  useEffect(() => {
-    const form = ref.current;
-    if (!form || !keepValues) return;
-    const cancel = (e: Event) => e.preventDefault();
-    form.addEventListener("reset", cancel);
-    return () => form.removeEventListener("reset", cancel);
-  }, [keepValues]);
+  useKeepFormValues(ref, !!keepValues);
 
   return (
     <form ref={ref} action={formAction} className={cn("space-y-3", className)}>

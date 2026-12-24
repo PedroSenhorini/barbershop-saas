@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DAY_NAMES } from "@/lib/hours";
 import { maskPhone } from "@/lib/format";
+import { useKeepFormValues } from "@/lib/use-keep-form-values";
 import type { Barbershop, DayHours, WeeklyHours } from "@/lib/supabase/types";
 import { saveSettings } from "./actions";
 
@@ -22,6 +23,8 @@ export function SettingsForm({ barbershop, siteUrl }: { barbershop: Barbershop; 
   const [phone, setPhone] = useState(barbershop.phone ?? "");
   const [slug, setSlug] = useState(barbershop.slug);
   const [hours, setHours] = useState<WeeklyHours>(barbershop.weekly_hours);
+  const formRef = useRef<HTMLFormElement>(null);
+  useKeepFormValues(formRef);
 
   useEffect(() => {
     if (state.ok) toast.success("Ajustes salvos!");
@@ -39,7 +42,7 @@ export function SettingsForm({ barbershop, siteUrl }: { barbershop: Barbershop; 
   }
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form ref={formRef} action={formAction} className="space-y-6">
       <input type="hidden" name="weeklyHours" value={JSON.stringify(hours)} />
 
       <section className="space-y-4 rounded-xl border bg-card p-4">
