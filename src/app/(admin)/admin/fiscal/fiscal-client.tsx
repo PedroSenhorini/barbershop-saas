@@ -57,7 +57,7 @@ export function SettingsForm({
   const [products, setProducts] = useState(moneyText(priorProducts));
 
   return (
-    <ActionForm action={saveSettings} successMessage="" className="space-y-4">
+    <ActionForm action={saveSettings} successMessage="" keepValues className="space-y-4">
       <input type="hidden" name="year" value={year} />
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Qual a situação da barbearia?</legend>

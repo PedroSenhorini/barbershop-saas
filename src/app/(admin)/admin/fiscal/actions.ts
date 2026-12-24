@@ -177,12 +177,13 @@ export async function issueMonthlyNote(_prev: FormState, formData: FormData): Pr
 
   const { data: settings } = await ctx.supabase
     .from("fiscal_settings")
-    .select("regime")
+    .select("regime, opened_month")
     .eq("barbershop_id", ctx.barbershop.id)
     .maybeSingle();
   if (!settings || !consolidatedAvailable(settings.regime, month)) {
     return { error: "A nota única do mês é só para MEI, a partir de janeiro de 2027." };
   }
+  if (settings.opened_month && month < settings.opened_month) return { error: "Seu MEI ainda não estava aberto nesse mês." };
 
   const { last } = monthRange(month);
   const { error: dbError } = await ctx.supabase.from("fiscal_notes").insert({

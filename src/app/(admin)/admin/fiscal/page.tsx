@@ -10,7 +10,7 @@ import {
   REASON_LABEL,
   REGIMES,
   consolidatedAvailable,
-  declarationYear,
+  cnpjScope,
   limitMessage,
   meiLimit,
   meiStatus,
@@ -78,7 +78,8 @@ export default async function FiscalPage({ searchParams }: { searchParams: Promi
 
   const { regime, opened_month: opened } = settings;
   const isMei = regime === "mei";
-  const declYear = declarationYear(month, current);
+  const scope = cnpjScope(month, current, isMei ? opened : null);
+  const declYear = scope.declarationYear ?? year;
   const lastOfYear = year === Number(current.slice(0, 4)) ? current : `${year}-12`;
   const [{ months, rows }, notes] = await Promise.all([
     loadRevenue(supabase, tz, `${declYear}-01`, lastOfYear),
@@ -86,7 +87,11 @@ export default async function FiscalPage({ searchParams }: { searchParams: Promi
   ]);
 
   const ofYear = (y: number) =>
-    yearDeclaration(months.filter((m) => m.month.startsWith(`${y}-`)), yearRow(y), isMei ? opened : null);
+    yearDeclaration(
+      months.filter((m) => m.month.startsWith(`${y}-`)),
+      yearRow(y),
+      isMei && scope.openThisYear ? opened : null,
+    );
   const total = ofYear(year).total;
   const limit = meiLimit(year, opened);
   const status = meiStatus(total, limit);
@@ -104,7 +109,7 @@ export default async function FiscalPage({ searchParams }: { searchParams: Promi
   // Quem começou no Talco no meio do ano precisa dizer o que faturou antes, senão o total engana.
   const startedOn = dateIsoInZone(new Date(barbershop.created_at), tz);
   const lacksPrior = (y: number) => !yearRow(y) && startedOn >= `${y}-01-01`;
-  const missingPrior = lacksPrior(year);
+  const missingPrior = scope.openThisYear && lacksPrior(year);
   const declaration = ofYear(declYear);
 
   return (
@@ -128,7 +133,7 @@ export default async function FiscalPage({ searchParams }: { searchParams: Promi
         </a>
       )}
 
-      {isMei && (
+      {isMei && scope.openThisYear && (
         <Section title={`Teto do MEI em ${year}`}>
           <Card className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -158,39 +163,45 @@ export default async function FiscalPage({ searchParams }: { searchParams: Promi
         </Section>
       )}
 
-      {regime === "sem_cnpj" ? (
+      {isMei && !scope.openThisMonth && (
+        <Empty>Seu MEI abriu em {formatMonth(opened!)}: neste mês ainda não havia nota para emitir.</Empty>
+      )}
+
+      {regime === "sem_cnpj" || !scope.openThisYear ? (
         <Section title={`Faturamento de ${year}`}>
           <YearNumbers {...ofYear(year)} />
         </Section>
       ) : (
         <>
-          <Section title="Falta emitir" action={<EmissorLink />}>
-            {pending.length === 0 ? (
-              <Empty>
-                {isMei
-                  ? "Nenhuma nota marcada para emitir."
-                  : result.unmarked.length > 0
-                    ? "Nenhum pedido de nota marcado. Veja abaixo os serviços sem nota."
-                    : "Tudo em dia: nenhum serviço sem nota neste mês."}
-              </Empty>
-            ) : (
-              <List>
-                {pending.map((n) => (
-                  <NoteRow key={n.id} note={n} otherMonth={n.month !== month}>
-                    <UnmarkButton id={n.id} />
-                    <IssueDialog fields={{ id: n.id }} today={today} title={`Nota de ${n.customer_name ?? "cliente"}`} />
-                  </NoteRow>
-                ))}
-              </List>
-            )}
-            {isMei && (
-              <p className="text-xs text-muted-foreground">
-                Cliente com CNPJ precisa de nota. Pessoa física, só se pedir.
-              </p>
-            )}
-          </Section>
+          {scope.openThisMonth && (
+            <Section title="Falta emitir" action={<EmissorLink />}>
+              {pending.length === 0 ? (
+                <Empty>
+                  {isMei
+                    ? "Nenhuma nota marcada para emitir."
+                    : result.unmarked.length > 0
+                      ? "Nenhum pedido de nota marcado. Veja abaixo os serviços sem nota."
+                      : "Tudo em dia: nenhum serviço sem nota neste mês."}
+                </Empty>
+              ) : (
+                <List>
+                  {pending.map((n) => (
+                    <NoteRow key={n.id} note={n} otherMonth={n.month !== month}>
+                      <UnmarkButton id={n.id} />
+                      <IssueDialog fields={{ id: n.id }} today={today} title={`Nota de ${n.customer_name ?? "cliente"}`} />
+                    </NoteRow>
+                  ))}
+                </List>
+              )}
+              {isMei && (
+                <p className="text-xs text-muted-foreground">
+                  Cliente com CNPJ precisa de nota. Pessoa física, só se pedir.
+                </p>
+              )}
+            </Section>
+          )}
 
-          {result.unmarked.length > 0 &&
+          {scope.openThisMonth && result.unmarked.length > 0 &&
             (isMei ? (
               <details className="group rounded-xl border bg-card">
                 <summary className="cursor-pointer px-4 py-3.5 text-sm font-medium">Marcar cliente que precisa de nota</summary>
@@ -208,7 +219,7 @@ export default async function FiscalPage({ searchParams }: { searchParams: Promi
               </Section>
             ))}
 
-          {(consolidatedAvailable(regime, month) || result.monthly) && (
+          {((scope.openThisMonth && consolidatedAvailable(regime, month)) || result.monthly) && (
             <Section title="Nota única do mês (opcional)">
               <Card className="space-y-3 text-sm">
                 {result.monthly ? (
@@ -243,8 +254,10 @@ export default async function FiscalPage({ searchParams }: { searchParams: Promi
                       )}
                     </div>
                     <p className="text-muted-foreground">
-                      Uma nota só com os serviços do mês, sem nome de cliente. Já tirei os marcados acima e os produtos. Emita até o
-                      último dia do mês, depois do último atendimento.
+                      Uma nota só com os serviços do mês, sem nome de cliente. Já tirei os marcados acima e os produtos.{" "}
+                      {month === current
+                        ? "Emita até o último dia do mês, depois do último atendimento."
+                        : "O prazo era o último dia do mês: se não emitiu, fale com seu contador."}
                     </p>
                   </>
                 )}

@@ -3,7 +3,7 @@ import { lastMonths, revenueByMonth } from "./reports";
 import {
   closingText,
   consolidatedAvailable,
-  declarationYear,
+  cnpjScope,
   limitMessage,
   meiLimit,
   meiStatus,
@@ -179,7 +179,7 @@ describe("revenueItems", () => {
   });
 });
 
-describe("openingMonths e declarationYear", () => {
+describe("openingMonths e cnpjScope", () => {
   it("oferece os meses de 2026 até o atual, do mais novo ao mais antigo", () => {
     const months = openingMonths("2027-02");
     expect(months[0]).toBe("2027-02");
@@ -188,10 +188,22 @@ describe("openingMonths e declarationYear", () => {
   });
 
   it("de janeiro a maio a declaração é a do ano passado", () => {
-    expect(declarationYear("2027-05", "2027-05")).toBe(2026);
-    expect(declarationYear("2027-06", "2027-06")).toBe(2027);
-    expect(declarationYear("2027-03", "2027-05")).toBe(2027);
-    expect(declarationYear("2026-12", "2027-02")).toBe(2026);
+    const year = (month: string, current: string) => cnpjScope(month, current, null).declarationYear;
+    expect(year("2027-05", "2027-05")).toBe(2026);
+    expect(year("2027-06", "2027-06")).toBe(2027);
+    expect(year("2027-03", "2027-05")).toBe(2027);
+    expect(year("2026-12", "2027-02")).toBe(2026);
+  });
+
+  it("MEI aberto em 2027 não declara 2026 nem tem nota ou teto antes de abrir", () => {
+    const scope = (month: string) => cnpjScope(month, "2027-02", "2027-02");
+    expect(scope("2027-02")).toEqual({ openThisYear: true, openThisMonth: true, declarationYear: 2027 });
+    expect(scope("2027-01")).toEqual({ openThisYear: true, openThisMonth: false, declarationYear: 2027 });
+    expect(scope("2026-12")).toEqual({ openThisYear: false, openThisMonth: false, declarationYear: null });
+  });
+
+  it("MEI aberto em 2026 declara 2026 em janeiro", () => {
+    expect(cnpjScope("2027-01", "2027-01", "2026-10").declarationYear).toBe(2026);
   });
 });
 

@@ -100,10 +100,20 @@ export function openingMonths(current: string) {
   return lastMonths(current, count).reverse();
 }
 
-/** De janeiro a maio, quem abre a tela no mês atual está fazendo a declaração do ano passado. */
-export function declarationYear(month: string, current: string) {
+/**
+ * O que vale para o mês na tela, conforme a abertura do CNPJ (null = aberto
+ * desde antes de 2026). De janeiro a maio, quem está no mês atual vê a
+ * declaração do ano passado, se o CNPJ já existia.
+ */
+export function cnpjScope(month: string, current: string, openedMonth: string | null) {
   const year = Number(month.slice(0, 4));
-  return month === current && Number(month.slice(5, 7)) <= 5 ? year - 1 : year;
+  const existedIn = (y: number) => !openedMonth || openedMonth <= `${y}-12`;
+  const lastYearDue = month === current && Number(month.slice(5, 7)) <= 5 && existedIn(year - 1);
+  return {
+    openThisYear: existedIn(year),
+    openThisMonth: !openedMonth || month >= openedMonth,
+    declarationYear: lastYearDue ? year - 1 : existedIn(year) ? year : null,
+  };
 }
 
 /** Serviço que entra na conta da nota: atendimento pago, mensalidade do Clube ou pacote vendido. */

@@ -19,6 +19,7 @@ export function ActionForm({
   submitLabel = "Salvar",
   successMessage = "Salvo!",
   resetOnSuccess,
+  keepValues,
   className,
   submitClassName,
   submitVariant,
@@ -28,6 +29,12 @@ export function ActionForm({
   submitLabel?: string;
   successMessage?: string;
   resetOnSuccess?: boolean;
+  /**
+   * Para formulário com <select> ou opção marcada controlados por estado: o
+   * React limpa o formulário depois da ação e a tela volta à primeira opção,
+   * diferente do estado. O próximo "Salvar" mandaria a opção errada.
+   */
+  keepValues?: boolean;
   className?: string;
   submitClassName?: string;
   submitVariant?: "default" | "outline" | "secondary" | "destructive" | "ghost";
@@ -41,6 +48,14 @@ export function ActionForm({
     if (message) toast.success(message);
     if (resetOnSuccess) ref.current?.reset();
   }, [state.ok, state.notice, successMessage, resetOnSuccess]);
+
+  useEffect(() => {
+    const form = ref.current;
+    if (!form || !keepValues) return;
+    const cancel = (e: Event) => e.preventDefault();
+    form.addEventListener("reset", cancel);
+    return () => form.removeEventListener("reset", cancel);
+  }, [keepValues]);
 
   return (
     <form ref={ref} action={formAction} className={cn("space-y-3", className)}>
