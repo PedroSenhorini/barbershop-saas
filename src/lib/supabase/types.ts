@@ -264,6 +264,44 @@ export type CashMovement = {
   created_at: string;
 };
 
+export type FiscalRegime = "mei" | "simples" | "sem_cnpj";
+export type FiscalNoteSource = "atendimento" | "clube" | "pacote" | "mensal";
+export type FiscalNoteReason = "cnpj" | "pedido" | "normal";
+
+export type FiscalSettings = {
+  barbershop_id: string;
+  regime: FiscalRegime;
+  /** "AAAA-MM" em que o CNPJ abriu; null = antes dos anos acompanhados. */
+  opened_month: string | null;
+  updated_at: string;
+};
+
+/** O que a barbearia faturou no ano fora do Talco (antes de começar a usar). */
+export type FiscalYear = {
+  barbershop_id: string;
+  year: number;
+  prior_services: number;
+  prior_products: number;
+  updated_at: string;
+};
+
+/** Nota de serviço que falta emitir (issued_on null) ou já emitida no site do governo. */
+export type FiscalNoteRow = {
+  id: string;
+  barbershop_id: string;
+  source_kind: FiscalNoteSource;
+  source_id: string | null;
+  month: string; // "AAAA-MM"
+  service_date: string; // "AAAA-MM-DD"
+  customer_name: string | null;
+  amount: number;
+  reason: FiscalNoteReason;
+  number: string | null;
+  issued_on: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type CashbackEntry = {
   id: string;
   barbershop_id: string;
@@ -543,6 +581,9 @@ export type Database = {
       sale_items: Table<SaleItem, "sale_id" | "barbershop_id" | "description" | "quantity" | "unit_price">;
       debt_payments: Table<DebtPayment, "barbershop_id" | "amount" | "payment_method">;
       cash_movements: Table<CashMovement, "barbershop_id" | "day" | "kind" | "amount">;
+      fiscal_settings: Table<FiscalSettings, "barbershop_id" | "regime">;
+      fiscal_years: Table<FiscalYear, "barbershop_id" | "year">;
+      fiscal_notes: Table<FiscalNoteRow, "barbershop_id" | "source_kind" | "month" | "service_date" | "amount" | "reason">;
       cashback_entries: Table<CashbackEntry, "barbershop_id" | "customer_id" | "amount" | "reason">;
       customer_feedback: Table<CustomerFeedback, "barbershop_id" | "appointment_id" | "rating">;
       club_plans: Table<ClubPlan, "barbershop_id" | "name" | "price">;

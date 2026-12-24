@@ -37,7 +37,8 @@ export function ActionForm({
 
   useEffect(() => {
     if (!state.ok) return;
-    toast.success(state.notice ?? successMessage);
+    const message = state.notice ?? successMessage;
+    if (message) toast.success(message);
     if (resetOnSuccess) ref.current?.reset();
   }, [state.ok, state.notice, successMessage, resetOnSuccess]);
 

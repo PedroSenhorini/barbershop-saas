@@ -46,7 +46,7 @@ export function BottomNav({ isOwner }: { isOwner: boolean }) {
   const onTab = tabs.some((t) => t !== MORE_ITEM && isActive(t.href, pathname, hrefs));
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden">
       {tabs.map((item) => {
         const active = item === MORE_ITEM ? !onTab : isActive(item.href, pathname, hrefs);
         return (

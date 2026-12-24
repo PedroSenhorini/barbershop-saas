@@ -115,6 +115,12 @@ export function formatDayShort(dateIso: string) {
   };
 }
 
+/** "2026-12-24" → "24/12". */
+export function formatDayMonth(dateIso: string) {
+  const [, month, day] = dateIso.split("-");
+  return `${day}/${month}`;
+}
+
 function pad(n: number) {
   return String(n).padStart(2, "0");
 }

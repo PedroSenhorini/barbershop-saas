@@ -16,6 +16,7 @@ import {
   MessagesSquare,
   Package,
   Percent,
+  ReceiptText,
   Repeat,
   Rocket,
   Scissors,
@@ -78,6 +79,7 @@ export const NAV_AREAS: NavArea[] = [
       { href: "/admin/financeiro", label: "Financeiro", hint: "Caixa do dia, gastos e estoque.", icon: Wallet },
       { href: "/admin/fiado", label: "Fiado", hint: "Quem ficou devendo e quanto.", icon: HandCoins, ownerOnly: true },
       { href: "/admin/comissoes", label: "Comissões e metas", hint: "Quanto cada um ganhou e a meta do mês.", icon: Percent },
+      { href: "/admin/fiscal", label: "Controle fiscal", hint: "Notas a emitir, teto do MEI e fechamento do mês.", icon: ReceiptText, ownerOnly: true },
     ],
   },
   {

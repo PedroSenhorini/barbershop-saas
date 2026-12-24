@@ -11,6 +11,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-24",
+    title: "Controle fiscal",
+    items: [
+      "Em Dinheiro → Controle fiscal, o MEI vê quanto já faturou no ano e quanto falta para o teto.",
+      "Marque o cliente que precisa de nota, emita no site do governo e guarde o número aqui. O Talco controla, quem emite é você.",
+      "Fechamento do mês pronto para imprimir ou mandar ao contador, e os números da declaração anual já separados.",
+    ],
+  },
+  {
     date: "2026-12-22",
     title: "Sua logo e as fotos da equipe",
     items: [

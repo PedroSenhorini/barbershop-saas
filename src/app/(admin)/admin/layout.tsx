@@ -30,7 +30,7 @@ export default async function AdminLayout({
 
   return (
     <div className="flex min-h-dvh bg-muted/20">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-background p-4 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-background p-4 md:flex print:hidden">
         <div className="mb-6 flex items-center gap-2 pl-2">
           <TalcoMark className="size-6" />
           <span className="min-w-0 flex-1 truncate font-semibold">{barbershop.name}</span>
@@ -65,7 +65,7 @@ export default async function AdminLayout({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-background/95 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-background/95 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur md:hidden print:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <TalcoMark className="size-6" />
             <span className="truncate font-semibold">{barbershop.name}</span>
@@ -87,7 +87,7 @@ export default async function AdminLayout({
         </header>
 
         {!barbershop.active && (
-          <div className="flex items-start gap-2 border-b border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+          <div className="flex items-start gap-2 print:hidden border-b border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <p>
               Sua assinatura está pendente e o agendamento online foi pausado.
@@ -99,7 +99,7 @@ export default async function AdminLayout({
         {trial && barbershop.active && (
           <Link
             href="/admin/plano"
-            className="flex items-center gap-2 border-b border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 px-4 py-2.5 text-sm text-sky-900 dark:text-sky-200 transition hover:bg-sky-100 dark:hover:bg-sky-900/40"
+            className="flex items-center gap-2 print:hidden border-b border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 px-4 py-2.5 text-sm text-sky-900 dark:text-sky-200 transition hover:bg-sky-100 dark:hover:bg-sky-900/40"
           >
             <Clock className="size-4 shrink-0" />
             <span className="min-w-0 flex-1">{trial}</span>
